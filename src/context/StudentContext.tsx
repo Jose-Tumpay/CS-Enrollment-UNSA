@@ -6,40 +6,63 @@ import React, {
   useCallback,
   ReactNode,
 } from "react";
-import { StudentProfile, EnrollmentTarget } from "../types";
+import {
+  StudentProfile,
+  EnrollmentTarget,
+  AttemptStatus,
+  CourseAttempt,
+} from "../types";
 import { courses2017 } from "../data/courses2017";
 import { courses2025 } from "../data/courses2025";
 
-const STORE_KEY = "student_profile_v2";
+const STORE_KEY = "student_profile_v3";
+const LEGACY_V2_KEY = "student_profile_v2";
+const LEGACY_V1_KEY = "student_profile";
 
 const currentYear = new Date().getFullYear();
 
 function getDefaultEnrollmentTarget(): EnrollmentTarget {
-  const month = new Date().getMonth() + 1; // 1-12
+  const month = new Date().getMonth() + 1;
   return {
     year: currentYear,
     semester: month >= 3 && month <= 7 ? 1 : 2,
   };
 }
 
-// Helper: determine active plan from entry year
 function getActivePlan(entryYear: number): "2017" | "2025" {
   return entryYear < 2025 ? "2017" : "2025";
 }
 
-// Helper: clean approved courses to only include courses from the active plan
-function cleanApprovedCourses(approved: string[], entryYear: number): string[] {
+function cleanCourseHistory(
+  history: CourseAttempt[],
+  entryYear: number,
+): CourseAttempt[] {
   const activePlan = getActivePlan(entryYear);
   const plan2017Codes = new Set(courses2017.map((c) => c.code));
   const plan2025Codes = new Set(courses2025.map((c) => c.code));
+  return history.filter((attempt) =>
+    activePlan === "2017"
+      ? plan2017Codes.has(attempt.code)
+      : plan2025Codes.has(attempt.code),
+  );
+}
 
-  return approved.filter((code) => {
-    if (activePlan === "2017") {
-      return plan2017Codes.has(code);
-    } else {
-      return plan2025Codes.has(code);
-    }
-  });
+function migrateLegacyProfile(legacy: any): StudentProfile {
+  const target: EnrollmentTarget =
+    legacy.enrollmentTarget ?? getDefaultEnrollmentTarget();
+  const courseHistory: CourseAttempt[] = (legacy.approvedCourses ?? []).map(
+    (code: string): CourseAttempt => ({
+      code,
+      status: "aprobado",
+      enrollmentTarget: target,
+    }),
+  );
+  return {
+    entryYear: legacy.entryYear,
+    courseHistory,
+    simulatedCourses: [],
+    enrollmentTarget: target,
+  };
 }
 
 interface StudentContextValue {
@@ -50,6 +73,7 @@ interface StudentContextValue {
   toggleCourseSimulated: (code: string) => void;
   approveCourses: (codes: string[]) => void;
   unapproveCourses: (codes: string[]) => void;
+  failCourses: (codes: string[]) => void;
   clearSimulated: () => void;
   resetProfile: () => void;
   approveSimulated: () => void;
@@ -65,42 +89,37 @@ export function StudentProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as StudentProfile;
+      const storedV3 = localStorage.getItem(STORE_KEY);
+      if (storedV3) {
+        const parsed = JSON.parse(storedV3) as StudentProfile;
         if (!parsed.enrollmentTarget) {
           parsed.enrollmentTarget = getDefaultEnrollmentTarget();
         }
-        // Clean up: remove approved courses from the wrong plan
         if (parsed.entryYear) {
-          const cleaned = cleanApprovedCourses(
-            parsed.approvedCourses,
+          parsed.courseHistory = cleanCourseHistory(
+            parsed.courseHistory,
             parsed.entryYear,
           );
-          if (cleaned.length !== parsed.approvedCourses.length) {
-            parsed.approvedCourses = cleaned;
-          }
         }
         setProfile(parsed);
-      } else {
-        // Migrate from legacy key
-        const legacy = localStorage.getItem("student_profile");
-        if (legacy) {
-          const parsed = JSON.parse(legacy) as StudentProfile;
-          const migrated: StudentProfile = {
-            ...parsed,
-            enrollmentTarget:
-              parsed.enrollmentTarget ?? getDefaultEnrollmentTarget(),
-          };
-          if (migrated.entryYear) {
-            migrated.approvedCourses = cleanApprovedCourses(
-              migrated.approvedCourses,
-              migrated.entryYear,
-            );
-          }
-          localStorage.setItem(STORE_KEY, JSON.stringify(migrated));
-          setProfile(migrated);
+        setIsLoaded(true);
+        return;
+      }
+
+      const storedV2 = localStorage.getItem(LEGACY_V2_KEY);
+      const storedV1 = storedV2 ? null : localStorage.getItem(LEGACY_V1_KEY);
+      const legacyRaw = storedV2 ?? storedV1;
+
+      if (legacyRaw) {
+        const migrated = migrateLegacyProfile(JSON.parse(legacyRaw));
+        if (migrated.entryYear) {
+          migrated.courseHistory = cleanCourseHistory(
+            migrated.courseHistory,
+            migrated.entryYear,
+          );
         }
+        localStorage.setItem(STORE_KEY, JSON.stringify(migrated));
+        setProfile(migrated);
       }
     } catch (e) {
       console.error("Failed to load profile", e);
@@ -125,13 +144,50 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     (year: number) => {
       const base: StudentProfile = {
         entryYear: year,
-        approvedCourses: [],
+        courseHistory: [],
         simulatedCourses: [],
         enrollmentTarget: getDefaultEnrollmentTarget(),
       };
       saveProfile(
-        profile ? { ...profile, entryYear: year, approvedCourses: [] } : base,
+        profile
+          ? {
+              ...profile,
+              entryYear: year,
+              courseHistory: [],
+              simulatedCourses: [],
+            }
+          : base,
       );
+    },
+    [profile, saveProfile],
+  );
+
+  const recordAttempts = useCallback(
+    (codes: string[], status: AttemptStatus) => {
+      if (!profile) return;
+      const attempts: CourseAttempt[] = codes.map((code) => ({
+        code,
+        status,
+        enrollmentTarget: profile.enrollmentTarget,
+      }));
+      saveProfile({
+        ...profile,
+        courseHistory: [...profile.courseHistory, ...attempts],
+      });
+    },
+    [profile, saveProfile],
+  );
+
+  const clearAttempts = useCallback(
+    (codes: string[]) => {
+      if (!profile) return;
+      const codeSet = new Set(codes);
+      saveProfile({
+        ...profile,
+        courseHistory: profile.courseHistory.filter(
+          (a) => !codeSet.has(a.code),
+        ),
+      });
     },
     [profile, saveProfile],
   );
@@ -139,13 +195,16 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   const toggleCourseApproved = useCallback(
     (code: string) => {
       if (!profile) return;
-      const isApproved = profile.approvedCourses.includes(code);
-      const updated = isApproved
-        ? profile.approvedCourses.filter((c) => c !== code)
-        : [...profile.approvedCourses, code];
-      saveProfile({ ...profile, approvedCourses: updated });
+      const latest = [...profile.courseHistory]
+        .reverse()
+        .find((a) => a.code === code);
+      if (latest?.status === "aprobado") {
+        clearAttempts([code]);
+      } else {
+        recordAttempts([code], "aprobado");
+      }
     },
-    [profile, saveProfile],
+    [profile, recordAttempts, clearAttempts],
   );
 
   const toggleCourseSimulated = useCallback(
@@ -160,27 +219,19 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     [profile, saveProfile],
   );
 
-  // Approve a batch of courses (adds to existing approvals, deduplicates)
   const approveCourses = useCallback(
-    (codes: string[]) => {
-      if (!profile) return;
-      const updated = Array.from(
-        new Set([...profile.approvedCourses, ...codes]),
-      );
-      saveProfile({ ...profile, approvedCourses: updated });
-    },
-    [profile, saveProfile],
+    (codes: string[]) => recordAttempts(codes, "aprobado"),
+    [recordAttempts],
   );
 
-  // Remove approval from a batch of courses
   const unapproveCourses = useCallback(
-    (codes: string[]) => {
-      if (!profile) return;
-      const codeSet = new Set(codes);
-      const updated = profile.approvedCourses.filter((c) => !codeSet.has(c));
-      saveProfile({ ...profile, approvedCourses: updated });
-    },
-    [profile, saveProfile],
+    (codes: string[]) => clearAttempts(codes),
+    [clearAttempts],
+  );
+
+  const failCourses = useCallback(
+    (codes: string[]) => recordAttempts(codes, "desaprobado"),
+    [recordAttempts],
   );
 
   const clearSimulated = useCallback(() => {
@@ -195,12 +246,14 @@ export function StudentProvider({ children }: { children: ReactNode }) {
 
   const approveSimulated = useCallback(() => {
     if (!profile) return;
-    const updatedApproved = Array.from(
-      new Set([...profile.approvedCourses, ...profile.simulatedCourses]),
-    );
+    const attempts: CourseAttempt[] = profile.simulatedCourses.map((code) => ({
+      code,
+      status: "aprobado",
+      enrollmentTarget: profile.enrollmentTarget,
+    }));
     saveProfile({
       ...profile,
-      approvedCourses: updatedApproved,
+      courseHistory: [...profile.courseHistory, ...attempts],
       simulatedCourses: [],
     });
   }, [profile, saveProfile]);
@@ -223,6 +276,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         toggleCourseSimulated,
         approveCourses,
         unapproveCourses,
+        failCourses,
         clearSimulated,
         resetProfile,
         approveSimulated,

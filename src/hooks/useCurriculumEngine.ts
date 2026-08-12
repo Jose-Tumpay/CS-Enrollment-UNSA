@@ -11,14 +11,10 @@ import { equivalencias } from "../data/equivalencias";
 import { reprogramaciones } from "../data/reprogramaciones";
 import { ACADEMIC_RULES } from "../config/academicRules";
 import { useStudentStore } from "./useStudentStore";
+import { approvedCodes, failedCodes } from "../lib/courseHistory";
 
-// ─── Lookup maps (module-level, created once) ─────────────────────────────────
-
-/** 2017 code → 2025 code */
 const equiv2017to2025 = new Map<string, string>();
-/** 2025 code → 2017 codes[] */
 const equiv2025to2017 = new Map<string, string[]>();
-/** All 2017 codes that have a 2025 replacement */
 const hasPlan2025Replacement = new Set<string>();
 
 for (const e of equivalencias) {
@@ -32,13 +28,6 @@ for (const e of equivalencias) {
 const courseMap2017 = new Map(courses2017.map((c) => [c.code, c]));
 const courseMap2025 = new Map(courses2025.map((c) => [c.code, c]));
 
-/**
- * Créditos "ideales" por semestre (1..10): la carga de un estudiante que
- * aprueba todo sin atrasos y egresa en 5 años, según el plan oficial.
- * Se calcula sumando los créditos reales de courses2017/courses2025 —
- * nunca se hardcodea, así queda siempre sincronizado con los datos.
- * Índice 0 = Año1-A, índice 1 = Año1-B, ..., índice 9 = Año5-B.
- */
 function computeIdealCreditsBySemester(courses: Course[]): number[] {
   const sums = new Array(10).fill(0);
   for (const c of courses) {
@@ -51,11 +40,6 @@ function computeIdealCreditsBySemester(courses: Course[]): number[] {
 const idealCreditsPerSemester2017 = computeIdealCreditsBySemester(courses2017);
 const idealCreditsPerSemester2025 = computeIdealCreditsBySemester(courses2025);
 
-/**
- * Expands a course code to the full set of codes that represent "the same
- * requirement" across both plans: itself, plus its direct 2017↔2025
- * equivalent(s) if any exist.
- */
 function expandCodeEquivalents(code: string): string[] {
   const result = new Set([code]);
   const c25 = equiv2017to2025.get(code);
@@ -65,12 +49,6 @@ function expandCodeEquivalents(code: string): string[] {
   return [...result];
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-/**
- * Determines whether a Plan 2017 course is still being offered for a given
- * enrollment year, based on the progressive implementation of Plan 2025.
- */
 function is2017CourseRetiredForYear(
   course: Course,
   enrollmentYear: number,
@@ -79,10 +57,6 @@ function is2017CourseRetiredForYear(
   return ACADEMIC_RULES.plan2017RetirementFormula(course.year, enrollmentYear);
 }
 
-/**
- * Check if a course has a reprogramación that makes it available in the
- * target semester, even if it normally belongs to a different semester.
- */
 function getRescheduledSemester(
   courseCode: string,
   enrollmentYear: number,
@@ -94,10 +68,6 @@ function getRescheduledSemester(
   return { offeredSemester: match.offeredSemester, reason: match.reason ?? "" };
 }
 
-/**
- * Returns true when a Plan 2025 course doesn't have a 2025-cohort class yet
- * for the given enrollment year.
- */
 export function is2025CourseNotYetActive(
   course: Course,
   enrollmentYear: number,
@@ -108,14 +78,14 @@ export function is2025CourseNotYetActive(
   return course.year > currentCohortYear;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-
-function computeCourseStatus(
+function computeCourseRoute(
   course: Course,
   effectiveApproved: Set<string>,
+  strictlyFailed: Set<string>,
   isSimulated: boolean,
 ): CourseWithStatus {
   const isEffectivelyApproved = effectiveApproved.has(course.code);
+  const isFailed = strictlyFailed.has(course.code) && !isEffectivelyApproved;
   const missingPrerequisites = course.prerequisites.filter(
     (p) => !effectiveApproved.has(p),
   );
@@ -123,7 +93,7 @@ function computeCourseStatus(
   const replacedByCode = hasPlan2025Replacement.has(course.code)
     ? equiv2017to2025.get(course.code)
     : undefined;
-  const replacementCourse = replacedByCode
+  const retakeEquivalent = replacedByCode
     ? courseMap2025.get(replacedByCode)
     : undefined;
 
@@ -142,13 +112,19 @@ function computeCourseStatus(
     ...course,
     status,
     missingPrerequisites,
-    replacementCourse,
+    replacementCourse: retakeEquivalent,
     replacedBy: replacedByCode,
     simulated: isSimulated,
+    attemptStatus: isEffectivelyApproved
+      ? "aprobado"
+      : isFailed
+        ? "desaprobado"
+        : undefined,
+    needsRetake: isFailed,
+    retakeEquivalent,
+    noEquivalenceAvailable: isFailed && !retakeEquivalent,
   };
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
 
 export function useCurriculumEngine() {
   const { profile } = useStudentStore();
@@ -160,11 +136,9 @@ export function useCurriculumEngine() {
     const enrollYear = enrollmentTarget.year;
     const enrollSem = enrollmentTarget.semester;
 
-    // ── 1. Active plan ────────────────────────────────────────────────────────
-    const activePlan =
+    const ownPlan =
       entryYear < ACADEMIC_RULES.firstCohortPlan2025 ? "2017" : "2025";
 
-    // ── 2. Student context ────────────────────────────────────────────────────
     const studentCareerYear = Math.max(
       1,
       Math.min(5, enrollYear - entryYear + 1),
@@ -176,11 +150,9 @@ export function useCurriculumEngine() {
       (y) => !activePlan2017CareerYears.includes(y),
     );
 
-    // ── 3. Cross-plan effective approvals ─────────────────────────────────────
-    // strictlyApproved: only courses the student ACTUALLY passed (for progress)
-    const strictlyApproved = new Set(profile.approvedCourses);
+    const strictlyApproved = approvedCodes(profile.courseHistory);
+    const strictlyFailed = failedCodes(profile.courseHistory);
 
-    // effectiveApproved: includes cross-plan equivalents (for prerequisite checking)
     const effectiveApproved = new Set<string>(strictlyApproved);
     for (const code of strictlyApproved) {
       const c25 = equiv2017to2025.get(code);
@@ -191,48 +163,43 @@ export function useCurriculumEngine() {
 
     const simulatedSet = new Set(profile.simulatedCourses);
 
-    // ── 4. Resolve BOTH plans' active courses ─────────────────────────────────
     const kept2017: Course[] = [];
     for (const c of courses2017) {
+      const isApproved = effectiveApproved.has(c.code);
+      const isFailed = strictlyFailed.has(c.code);
       const isRetired = is2017CourseRetiredForYear(c, enrollYear);
-      const alreadyApproved = effectiveApproved.has(c.code);
-
-      if (!isRetired) {
-        kept2017.push(c);
-      } else if (alreadyApproved) {
-        // Retired but passed — keep as history (not enrollable)
+      if (!isRetired || isApproved || isFailed) {
         kept2017.push(c);
       }
-      // Retired & not approved: omitted
     }
 
     const kept2025: Course[] = [];
     for (const c of courses2025) {
       const notYetActive = is2025CourseNotYetActive(c, enrollYear);
-      if (!notYetActive) {
-        kept2025.push(c);
-      }
+      if (!notYetActive) kept2025.push(c);
     }
 
-    const resolvedCourses: Course[] = [...kept2017, ...kept2025];
+    const resolvedCourses: Course[] =
+      ownPlan === "2017"
+        ? [
+            ...kept2017,
+            ...kept2025.filter((c) => {
+              const covers = equiv2025to2017.get(c.code);
+              return covers?.some((c17) => strictlyFailed.has(c17)) ?? false;
+            }),
+          ]
+        : kept2025;
 
-    // ── 5. Compute per-course status ──────────────────────────────────────────
-    // Status is based ONLY on approved courses (effectiveApproved), NOT simulated.
     const coursesWithStatus: CourseWithStatus[] = resolvedCourses.map(
       (course) => {
         const isSimulated = simulatedSet.has(course.code);
-        const result = computeCourseStatus(
+        const result = computeCourseRoute(
           course,
           effectiveApproved,
+          strictlyFailed,
           isSimulated,
         );
 
-        const isRetiredForPeriod =
-          course.plan === "2017" &&
-          is2017CourseRetiredForYear(course, enrollYear) &&
-          !effectiveApproved.has(course.code);
-
-        // For 2025 courses: which 2017 codes does this replace?
         const replacesEquiv2017Codes = equiv2025to2017.get(course.code);
         const replacesEquiv2017Names = replacesEquiv2017Codes?.map(
           (c) => courseMap2017.get(c)?.name ?? c,
@@ -240,8 +207,6 @@ export function useCurriculumEngine() {
 
         return {
           ...result,
-          isRetiredForPeriod,
-          noEquivalenceAvailable: false,
           isInjectedEquivalent:
             !!replacesEquiv2017Codes && course.plan === "2025",
           replacesEquiv2017Codes,
@@ -250,7 +215,6 @@ export function useCurriculumEngine() {
       },
     );
 
-    // ── 6. Enrollment availability ────────────────────────────────────────────
     const coursesWithEnrollment: CourseWithStatus[] = coursesWithStatus.map(
       (course) => {
         if (course.status === "approved") {
@@ -259,18 +223,32 @@ export function useCurriculumEngine() {
         if ((course.missingPrerequisites?.length ?? 0) > 0) {
           return { ...course, availableForEnrollment: false };
         }
-        // Retired Plan 2017 course kept only as history — not enrollable
-        if (course.isRetiredForPeriod) {
+        if (course.needsRetake && course.retakeEquivalent) {
           return { ...course, availableForEnrollment: false };
         }
+
+        const isRetiredForPeriod =
+          course.plan === "2017" &&
+          is2017CourseRetiredForYear(course, enrollYear) &&
+          !effectiveApproved.has(course.code);
 
         const reschedule = getRescheduledSemester(course.code, enrollYear);
         const isRescheduled =
           reschedule !== null && reschedule.offeredSemester === enrollSem;
+
+        if (isRetiredForPeriod && !isRescheduled) {
+          return {
+            ...course,
+            isRetiredForPeriod,
+            availableForEnrollment: false,
+          };
+        }
+
         const inTargetSemester = course.semester === enrollSem || isRescheduled;
 
         return {
           ...course,
+          isRetiredForPeriod,
           availableForEnrollment: inTargetSemester,
           isRescheduled,
           rescheduledReason: isRescheduled ? reschedule?.reason : undefined,
@@ -278,12 +256,16 @@ export function useCurriculumEngine() {
       },
     );
 
-    // ── 7. Progress statistics (ONLY for student's active plan) ──────────────
-    // Progress must reflect the student's actual plan, not both plans combined.
-    const progressCourses =
-      activePlan === "2017"
-        ? coursesWithEnrollment.filter((c) => c.plan === "2017")
-        : coursesWithEnrollment.filter((c) => c.plan === "2025");
+    const ownFullCourses = ownPlan === "2017" ? courses2017 : courses2025;
+    const progressCourses: CourseWithStatus[] = ownFullCourses.map((c) => {
+      const isSimulated = simulatedSet.has(c.code);
+      return computeCourseRoute(
+        c,
+        effectiveApproved,
+        strictlyFailed,
+        isSimulated,
+      );
+    });
 
     let totalCredits = 0;
     let approvedCredits = 0;
@@ -301,22 +283,26 @@ export function useCurriculumEngine() {
     const progressPercentage =
       totalCredits > 0 ? (approvedCredits / totalCredits) * 100 : 0;
 
-    // ── 8. Full plan views ────────────────────────────────────────────────────
     const fullCourses2017: CourseWithStatus[] = courses2017.map((c) => {
       const isSimulated = simulatedSet.has(c.code);
-      const result = computeCourseStatus(c, effectiveApproved, isSimulated);
-      const isRetiredForPeriod =
-        is2017CourseRetiredForYear(c, enrollYear) &&
-        !effectiveApproved.has(c.code);
-      return { ...result, isRetiredForPeriod };
+      return computeCourseRoute(
+        c,
+        effectiveApproved,
+        strictlyFailed,
+        isSimulated,
+      );
     });
 
     const fullCourses2025: CourseWithStatus[] = courses2025.map((c) => {
       const isSimulated = simulatedSet.has(c.code);
-      return computeCourseStatus(c, effectiveApproved, isSimulated);
+      return computeCourseRoute(
+        c,
+        effectiveApproved,
+        strictlyFailed,
+        isSimulated,
+      );
     });
 
-    // ── 9. Bottleneck detection (only for student's active plan) ───────────────
     const getDescendants = (
       code: string,
       visited = new Set<string>(),
@@ -347,7 +333,15 @@ export function useCurriculumEngine() {
       (c) => downstreamCounts[c.code] === maxDownstream && maxDownstream > 0,
     );
 
-    // ── 10. Progress by year / semester (only for active plan) ────────────────
+    const recommendedPath = [...nonApproved].sort((a, b) => {
+      const retakeDiff = (b.needsRetake ? 1 : 0) - (a.needsRetake ? 1 : 0);
+      if (retakeDiff !== 0) return retakeDiff;
+      const downstreamDiff =
+        (downstreamCounts[b.code] ?? 0) - (downstreamCounts[a.code] ?? 0);
+      if (downstreamDiff !== 0) return downstreamDiff;
+      return a.year - b.year || a.semester - b.semester;
+    });
+
     const progressByYear = [1, 2, 3, 4, 5].map((yr) => {
       const yrCourses = progressCourses.filter((c) => c.year === yr);
       const approved = yrCourses.filter((c) => strictlyApproved.has(c.code));
@@ -379,13 +373,19 @@ export function useCurriculumEngine() {
       };
     });
 
-    // ── 11. Estimated semesters remaining (only for active plan) ─────────────
-    const getLongestPath = (code: string): number => {
+    const getLongestPath = (
+      code: string,
+      visiting = new Set<string>(),
+    ): number => {
+      if (visiting.has(code)) return 0;
+      visiting.add(code);
       const children = progressCourses.filter(
         (c) => c.prerequisites.includes(code) && !strictlyApproved.has(c.code),
       );
       if (children.length === 0) return 1;
-      return 1 + Math.max(...children.map((c) => getLongestPath(c.code)));
+      return (
+        1 + Math.max(...children.map((c) => getLongestPath(c.code, visiting)))
+      );
     };
 
     const availableNow = progressCourses.filter(
@@ -404,7 +404,6 @@ export function useCurriculumEngine() {
       longestPath,
     );
 
-    // ── 12. Enrollment summary (for Simulator) ────────────────────────────────
     const selectedCourseObjs = coursesWithEnrollment.filter((c) =>
       simulatedSet.has(c.code),
     );
@@ -413,8 +412,6 @@ export function useCurriculumEngine() {
       0,
     );
 
-    // willUnlock: projection of what WOULD unlock IF the selected courses were approved.
-    // This is for display purposes only in the simulator panel.
     const projectedApproved = new Set(effectiveApproved);
     for (const code of profile.simulatedCourses) {
       projectedApproved.add(code);
@@ -457,7 +454,6 @@ export function useCurriculumEngine() {
       willUnlock,
     };
 
-    // ── 13. Helper: what does approving `code` unlock? ────────────────────────
     const unlockedBy = (courseCode: string): CourseWithStatus[] => {
       const equivalents = expandCodeEquivalents(courseCode);
       return progressCourses.filter((c) =>
@@ -465,9 +461,8 @@ export function useCurriculumEngine() {
       );
     };
 
-    // ── 14. Trayectoria ideal de créditos ─────────────────────────────────────
     const idealCreditsPerSemesterArr =
-      activePlan === "2017"
+      ownPlan === "2017"
         ? idealCreditsPerSemester2017
         : idealCreditsPerSemester2025;
 
@@ -498,7 +493,7 @@ export function useCurriculumEngine() {
       idealCreditsPerSemesterArr[currentSemesterIndex - 1] ?? 0;
 
     return {
-      activePlan,
+      activePlan: ownPlan,
       studentCareerYear,
       activePlan2017CareerYears,
       retiredPlan2017CareerYears,
@@ -506,6 +501,7 @@ export function useCurriculumEngine() {
       fullCourses2017,
       fullCourses2025,
       effectiveApproved,
+      strictlyFailed,
       totalCredits,
       approvedCredits,
       totalCount,
@@ -520,6 +516,7 @@ export function useCurriculumEngine() {
       recommendedCreditsThisSemester,
       unlockedBy,
       bottleneckCourses,
+      recommendedPath,
       downstreamCounts,
       enrollmentTarget,
       enrollmentSummary,
