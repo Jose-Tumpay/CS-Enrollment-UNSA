@@ -395,18 +395,16 @@ export function Malla() {
 
         <TransformWrapper
           ref={transformRef}
-          initialScale={1}
-          minScale={0.5}
+          initialScale={0.9}
+          minScale={0.2}
           maxScale={1.5}
-          initialPositionX={80}
-          initialPositionY={50}
-          centerOnInit={false}
+          centerOnInit={true}
           centerZoomedOut={true}
-          limitToBounds={false}
+          limitToBounds={true}
           smooth={false}
           wheel={{ step: 0.1 }}
           zoomAnimation={{ animationTime: 250, animationType: "linear" }}
-          panning={{ velocityDisabled: false }}
+          panning={{ velocityDisabled: true, limitToBounds: true }}
           doubleClick={{ disabled: true }}
         >
           <TransformComponent
@@ -416,7 +414,7 @@ export function Malla() {
             contentStyle={{ minHeight: "100%" }}
           >
         {layout === "horizontal" ? (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 p-8">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 pt-32 pl-28 pr-32 pb-32">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -531,7 +529,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 p-8">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 pt-32 pl-28 pr-32 pb-32">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
