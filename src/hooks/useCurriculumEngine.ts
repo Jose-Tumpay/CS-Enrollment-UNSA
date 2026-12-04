@@ -195,6 +195,7 @@ export function useCurriculumEngine() {
     }
 
     const simulatedSet = new Set(profile.simulatedCourses);
+    const requestedReopenings = new Set(profile.requestedReopenings ?? []);
 
     const kept2017: Course[] = [];
     for (const c of courses2017) {
@@ -254,12 +255,16 @@ export function useCurriculumEngine() {
           course.plan === "2017" &&
           is2017CourseRetiredForYear(course, enrollYear) &&
           !effectiveApproved.has(course.code);
+        const requiresReopening =
+          isRetiredForPeriod && strictlyFailed.has(course.code);
+        const reopeningRequested = requestedReopenings.has(course.code);
         const reschedule = getRescheduledSemester(course.code, enrollYear);
         const isRescheduled =
           reschedule !== null && reschedule.offeredSemester === enrollSem;
         const courseWithPeriod = {
           ...course,
           isRetiredForPeriod,
+          requiresReopening,
           isRescheduled,
           rescheduledReason: isRescheduled ? reschedule?.reason : undefined,
         };
@@ -270,7 +275,7 @@ export function useCurriculumEngine() {
         if (courseIsLocked(course, effectiveApproved)) {
           return { ...courseWithPeriod, availableForEnrollment: false };
         }
-        if (course.needsRetake && course.retakeEquivalent) {
+        if (course.needsRetake && course.retakeEquivalent && !requiresReopening) {
           return { ...courseWithPeriod, availableForEnrollment: false };
         }
 
@@ -290,7 +295,11 @@ export function useCurriculumEngine() {
           };
         }
 
-        if (isRetiredForPeriod && !isRescheduled) {
+        if (requiresReopening && !reopeningRequested) {
+          return { ...courseWithPeriod, availableForEnrollment: false };
+        }
+
+        if (isRetiredForPeriod && !isRescheduled && !reopeningRequested) {
           return { ...courseWithPeriod, availableForEnrollment: false };
         }
 

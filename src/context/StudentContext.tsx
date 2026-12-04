@@ -72,6 +72,9 @@ function parseImportedProfile(value: unknown): StudentProfile {
     (value.simulationMode !== undefined &&
       value.simulationMode !== "regular" &&
       value.simulationMode !== "recovery") ||
+    (value.requestedReopenings !== undefined &&
+      (!Array.isArray(value.requestedReopenings) ||
+        !value.requestedReopenings.every((code) => typeof code === "string"))) ||
     (value.lastUpdated !== undefined && typeof value.lastUpdated !== "string")
   ) {
     throw new Error("El archivo no contiene un perfil válido de matrícula.");
@@ -100,6 +103,9 @@ function migrateLegacyProfile(legacy: any): StudentProfile {
       : [],
     enrollmentTarget: target,
     simulationMode: legacy.simulationMode === "recovery" ? "recovery" : "regular",
+    requestedReopenings: Array.isArray(legacy.requestedReopenings)
+      ? legacy.requestedReopenings
+      : [],
     lastUpdated: legacy.lastUpdated,
   };
 }
@@ -192,6 +198,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         simulatedCourses: [],
         enrollmentTarget: getDefaultEnrollmentTarget(),
         simulationMode: "regular",
+        requestedReopenings: [],
       };
       saveProfile(
         profile
@@ -200,6 +207,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
               entryYear: year,
               courseHistory: [],
               simulatedCourses: [],
+              requestedReopenings: [],
             }
           : base,
       );

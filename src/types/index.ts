@@ -58,6 +58,7 @@ export interface StudentProfile {
   simulatedCourses: string[];
   enrollmentTarget: EnrollmentTarget;
   simulationMode: SimulationMode;
+  requestedReopenings: string[];
   lastUpdated?: string;
 }
 
@@ -69,6 +70,7 @@ export interface CourseWithStatus extends Course {
   availableForEnrollment?: boolean;
   replacedBy?: string;
   isRetiredForPeriod?: boolean;
+  requiresReopening?: boolean;
   isRescheduled?: boolean;
   rescheduledReason?: string;
 

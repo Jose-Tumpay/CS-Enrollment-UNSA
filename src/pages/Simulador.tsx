@@ -25,6 +25,7 @@ export function Simulador() {
   const engine = useCurriculumEngine();
   const {
     profile,
+    saveProfile,
     toggleCourseSimulated,
     clearSimulated,
     approveSimulated,
@@ -76,6 +77,20 @@ export function Simulador() {
     }
   };
 
+  const handleReopeningToggle = (course: CourseWithStatus) => {
+    const isSelected = profile.simulatedCourses.includes(course.code);
+    if (isSelected) {
+      toggleCourseSimulated(course.code);
+      return;
+    }
+    if (!window.confirm("Este curso no se oferta regularmente. Estás solicitando su reapertura. ¿Deseas añadirlo a tu simulación?")) return;
+    saveProfile({
+      ...profile,
+      requestedReopenings: Array.from(new Set([...(profile.requestedReopenings ?? []), course.code])),
+      simulatedCourses: [...profile.simulatedCourses, course.code],
+    });
+  };
+
   // Sort ascending by (year, semester)
   const byYearSemester = (a: CourseWithStatus, b: CourseWithStatus) =>
     a.year - b.year || a.semester - b.semester;
@@ -85,11 +100,17 @@ export function Simulador() {
     (c) => c.availableForEnrollment,
   );
 
+  const reopeningCourses = isRecoveryMode
+    ? []
+    : engine.courses
+        .filter((course) => course.requiresReopening)
+        .sort(byYearSemester);
+
   const regularCourses = availableForSemester
     .filter(
       (course) =>
         isRecoveryMode ||
-        course.semester === target.semester ||
+        (!course.requiresReopening && course.semester === target.semester) ||
         course.isRescheduled,
     )
     .sort(byYearSemester);
@@ -297,6 +318,36 @@ export function Simulador() {
                 </p>
               </div>
             </div>
+          )}
+
+          {reopeningCourses.length > 0 && (
+            <section aria-label="Cursos que requieren reapertura" className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-4 sm:p-5">
+              <h2 className="mb-2 flex items-center gap-2 text-lg font-bold text-orange-700 dark:text-orange-400">
+                <AlertTriangle className="h-5 w-5 shrink-0" />
+                Cursos que requieren reapertura
+                <span className="text-sm font-normal text-muted-foreground">({reopeningCourses.length})</span>
+              </h2>
+              <p className="mb-3 text-sm text-muted-foreground">
+                Estos cursos desaprobados ya no se ofertan regularmente. Puedes solicitar su reapertura para incluirlos en la simulación.
+              </p>
+              <div className="space-y-2">
+                {reopeningCourses.map((course) => {
+                  const isSelected = profile.simulatedCourses.includes(course.code);
+                  return (
+                    <div key={course.code} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-xs text-muted-foreground">{course.code} · {course.credits} cr</p>
+                        <h3 className="font-semibold">{course.name}</h3>
+                        <p className="text-xs text-muted-foreground">Año {course.year} · Semestre {course.semester === 1 ? "A" : "B"}</p>
+                      </div>
+                      <button type="button" onClick={() => handleReopeningToggle(course)} className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${isSelected ? "border border-border bg-background hover:bg-muted" : "bg-orange-600 text-white hover:bg-orange-700"}`}>
+                        {isSelected ? "Quitar de simulación" : "Solicitar reapertura"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {/* Section 1: All available courses (2017 + 2025) */}

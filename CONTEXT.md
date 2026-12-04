@@ -1,12 +1,14 @@
 # Contexto del Proyecto: CS-Enrollment-UNSA
 
 ## Stack y arquitectura
+
 - React 19 + TypeScript + Vite + Tailwind CSS.
 - Estado global en `src/context/StudentContext.tsx`, persistido en `localStorage` con la clave `student_profile_v4`.
 - Lógica curricular centralizada en `src/hooks/useCurriculumEngine.ts`.
 - Los datos de planes, equivalencias y reglas se encuentran en `src/data/` y `src/config/academicRules.ts`.
 
 ## Estado actual
+
 La aplicación incluye la transición curricular 2017/2025, simulación regular y Recovery, historial semestral y copia de seguridad del perfil. El historial permite registrar, editar y eliminar periodos; los cambios se guardan en `student_profile_v4` mediante el contexto existente.
 
 1. **Tipos — `src/types/index.ts`**
@@ -32,12 +34,14 @@ La aplicación incluye la transición curricular 2017/2025, simulación regular 
    - `src/pages/Dashboard.tsx`: botones para exportar e importar perfiles JSON.
 
 ## Próximos pasos sugeridos
+
 1. Ejecutar `npm run build` después de los cambios para validar TypeScript.
 2. Probar casos borde de prerrequisitos: un curso jalado debe permanecer pendiente hasta registrarse como aprobado; revisar qué cursos desbloquea la simulación y cómo se refleja en el resumen.
 3. Opcional: reducir el tamaño inicial mediante carga diferida de páginas (`lazy loading`).
 4. Revisar visualmente los colores y accesibilidad de los estados `failed` y `recovery`.
 
 ## Instrucciones para continuar
+
 - No reescribir `useCurriculumEngine.ts` ni `StudentContext.tsx` desde cero; aplicar cambios pequeños y preservar cálculos existentes.
 - Ejecutar `npm run build` después de cambios.
 - La versión de React instalada en `package.json` es 19.1.0 (no React 18).

@@ -47,20 +47,20 @@ Una aplicación web que ayuda a los estudiantes a planificar su matrícula consi
 ## Stack tecnológico
 
 | Capa        | Tecnología                     |
-| ----------- | ------------------------------- |
+| ----------- | -------------------------------|
 | Framework   | React 18 + TypeScript          |
-| Bundler     | Vite                            |
+| Bundler     | Vite                           |
 | Estilos     | Tailwind CSS v4                |
 | Animaciones | Framer Motion                  |
 | Iconos      | Lucide React                   |
-| Routing     | Wouter                          |
+| Routing     | Wouter                         |
 | Estado      | React Context + `localStorage` |
 
 ---
 
 ## Estructura del proyecto
 
-```
+```text
 src/
 ├── config/
 │   └── academicRules.ts      # Reglas académicas configurables (créditos, años, fórmulas)
