@@ -63,6 +63,9 @@ const VIEW_OPTIONS: { value: ViewMode; label: string; icon: typeof User }[] = [
 export function Malla() {
   const engine = useCurriculumEngine();
   const { toggleCourseApproved, failCourses } = useStudentStore();
+  const [initialCanvasPositionX] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth < 768 ? 20 : 120,
+  );
 
   const [viewMode, setViewMode] = useState<ViewMode>("student");
   const [layout, setLayout] = useState<"horizontal" | "vertical">("horizontal");
@@ -398,7 +401,9 @@ export function Malla() {
           initialScale={1}
           minScale={0.5}
           maxScale={1.5}
-          centerOnInit
+          initialPositionX={initialCanvasPositionX}
+          initialPositionY={120}
+          centerOnInit={false}
           smooth={false}
           wheel={{ step: 0.1 }}
           zoomAnimation={{ animationTime: 250, animationType: "linear" }}
