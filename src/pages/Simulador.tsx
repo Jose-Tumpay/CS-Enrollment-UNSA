@@ -29,6 +29,7 @@ export function Simulador() {
     clearSimulated,
     approveSimulated,
     setEnrollmentTarget,
+    setSimulationMode,
   } = useStudentStore();
 
   if (!engine || !profile) return null;
@@ -38,6 +39,7 @@ export function Simulador() {
     enrollmentTarget: target,
     recommendedCreditsThisSemester,
   } = engine;
+  const isRecoveryMode = engine.simulationMode === "recovery";
 
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from(
@@ -60,6 +62,10 @@ export function Simulador() {
     if (profile.simulatedCourses.length > 0) clearSimulated();
   };
 
+  const handleChangeSimulationMode = (mode: "regular" | "recovery") => {
+    setSimulationMode(mode);
+  };
+
   const handleSimulateApproval = () => {
     if (
       confirm(
@@ -80,16 +86,21 @@ export function Simulador() {
   );
 
   const regularCourses = availableForSemester
-    .filter((c) => !c.isRescheduled)
+    .filter(
+      (course) =>
+        isRecoveryMode ||
+        course.semester === target.semester ||
+        course.isRescheduled,
+    )
     .sort(byYearSemester);
 
   // Rescheduled courses (for the notice banner)
-  const rescheduledCourses = availableForSemester.filter(
-    (c) => c.isRescheduled,
-  );
+  const rescheduledCourses = isRecoveryMode
+    ? []
+    : availableForSemester.filter((c) => c.isRescheduled);
 
   // Courses locked by missing prerequisites (correct semester, but blocked)
-  const lockedThisSemester = engine.courses
+  const lockedThisSemester = isRecoveryMode ? [] : engine.courses
     .filter(
       (c) =>
         c.semester === target.semester &&
@@ -101,14 +112,16 @@ export function Simulador() {
 
   // Courses whose prerequisites ARE met, but that are normally taught in the
   // OTHER semester (A/B) this period — candidates for a manual "reprogramación"
-  const reprogramacionCandidates = engine.courses
-    .filter(
-      (c) =>
-        c.status === "available" &&
-        c.semester !== target.semester &&
-        !c.isRescheduled,
-    )
-    .sort(byYearSemester);
+  const reprogramacionCandidates = isRecoveryMode
+    ? []
+    : engine.courses
+        .filter(
+          (course) =>
+            course.availableForEnrollment &&
+            course.semester !== target.semester &&
+            !course.isRescheduled,
+        )
+        .sort(byYearSemester);
 
   // ── Credit bar ────────────────────────────────────────────────────────────
   const {
@@ -119,8 +132,14 @@ export function Simulador() {
     selectedCourses,
     willUnlock,
   } = enrollmentSummary;
+  const maxCreditsAllowed = isRecoveryMode
+    ? ACADEMIC_RULES.recoverySemester.maxCredits
+    : ACADEMIC_RULES.maxCreditsPerSemester;
+  const maxCoursesAllowed = isRecoveryMode
+    ? ACADEMIC_RULES.recoverySemester.maxCourses
+    : null;
   const creditPercent = Math.min(
-    (simCredits / ACADEMIC_RULES.maxCreditsPerSemester) * 100,
+    (simCredits / maxCreditsAllowed) * 100,
     100,
   );
 
@@ -145,8 +164,9 @@ export function Simulador() {
           Simulador de Matrícula
         </h1>
         <p className="text-muted-foreground mt-1">
-          Solo se muestran los cursos realmente ofertados para el periodo
-          seleccionado, según tu plan y el avance de las promociones.
+          {isRecoveryMode
+            ? "Simula cursos desaprobados o retirados que cumplen los requisitos del Semestre C."
+            : "Consulta cursos desbloqueados para tu plan; los de otro semestre aparecen como opciones de reprogramación."}
         </p>
       </header>
 
@@ -176,15 +196,49 @@ export function Simulador() {
             </select>
           </div>
 
-          {/* Semester */}
-          <div className="flex-1 min-w-[200px]">
+          <div className="flex-1 min-w-[280px]">
             <label className="block text-sm font-medium text-muted-foreground mb-1.5">
-              Semestre
+              Modo de simulación
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                aria-pressed={!isRecoveryMode}
+                onClick={() => handleChangeSimulationMode("regular")}
+                className={`flex-1 py-2.5 px-3 rounded-lg border font-semibold text-sm transition-all ${
+                  !isRecoveryMode
+                    ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20"
+                    : "bg-background border-border text-muted-foreground hover:border-primary/50"
+                }`}
+              >
+                Semestre Regular A/B
+              </button>
+              <button
+                type="button"
+                aria-pressed={isRecoveryMode}
+                onClick={() => handleChangeSimulationMode("recovery")}
+                className={`flex-1 py-2.5 px-3 rounded-lg border font-semibold text-sm transition-all ${
+                  isRecoveryMode
+                    ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20"
+                    : "bg-background border-border text-muted-foreground hover:border-primary/50"
+                }`}
+              >
+                Semestre C (Recuperación)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {!isRecoveryMode && (
+          <div className="mt-4">
+            <label className="block text-sm font-medium text-muted-foreground mb-1.5">
+              Semestre regular
             </label>
             <div className="flex gap-2">
               {([1, 2] as const).map((s) => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => handleChangeSemester(s)}
                   className={`flex-1 py-2.5 px-4 rounded-lg border font-semibold text-sm transition-all ${
                     target.semester === s
@@ -197,7 +251,7 @@ export function Simulador() {
               ))}
             </div>
           </div>
-        </div>
+        )}
 
         {/* Context strip */}
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -205,7 +259,7 @@ export function Simulador() {
             <Info className="w-4 h-4 shrink-0" />
             <span>
               <strong>
-                {target.year} — Sem. {target.semester === 1 ? "A" : "B"}
+                {target.year} — {isRecoveryMode ? "Semestre C" : `Sem. ${target.semester === 1 ? "A" : "B"}`}
               </strong>
               &nbsp;&middot;&nbsp; Plan {engine.activePlan}
               &nbsp;&middot;&nbsp; {studentCareerYearLabel}
@@ -248,7 +302,9 @@ export function Simulador() {
           {/* Section 1: All available courses (2017 + 2025) */}
           <div>
             <h2 className="text-xl font-bold border-b border-border pb-2 mb-4 flex items-center gap-2">
-              Disponibles — Semestre {target.semester === 1 ? "A" : "B"}
+              {isRecoveryMode
+                ? "Disponibles para recuperación"
+                : `Disponibles — Semestre ${target.semester === 1 ? "A" : "B"}`}
               <span className="text-sm font-normal text-muted-foreground">
                 ({regularCourses.length} cursos)
               </span>
@@ -258,11 +314,14 @@ export function Simulador() {
               <div className="text-center p-10 border-2 border-dashed border-border rounded-xl text-muted-foreground">
                 <CheckCircle2 className="w-8 h-8 mx-auto mb-2 opacity-40" />
                 <p className="font-medium">
-                  No hay cursos propios disponibles para este semestre.
+                  {isRecoveryMode
+                    ? "No hay cursos desaprobados o retirados disponibles para recuperación."
+                    : "No hay cursos propios disponibles para este semestre."}
                 </p>
                 <p className="text-sm mt-1 opacity-70">
-                  Es posible que ya los hayas aprobado todos, o que debas
-                  aprobar prerrequisitos primero.
+                  {isRecoveryMode
+                    ? "Los cursos deben cumplir sus prerrequisitos y no tener horas de laboratorio."
+                    : "Es posible que ya los hayas aprobado todos, o que debas aprobar prerrequisitos primero."}
                 </p>
               </div>
             ) : (
@@ -399,20 +458,22 @@ export function Simulador() {
                         : "text-primary"
                   }`}
                 >
-                  {simCredits}
+                  {simCredits} / {maxCreditsAllowed}
                   <span className="text-base font-normal text-muted-foreground">
-                    &nbsp;/ {ACADEMIC_RULES.maxCreditsPerSemester}
+                    &nbsp;cr
                   </span>
                 </span>
               </div>
 
               <div className="w-full bg-muted rounded-full h-2.5 overflow-hidden relative">
-                <div
-                  className="absolute top-0 bottom-0 w-0.5 bg-amber-500/60 z-10"
-                  style={{
-                    left: `${(ACADEMIC_RULES.minCreditsPerSemester / ACADEMIC_RULES.maxCreditsPerSemester) * 100}%`,
-                  }}
-                />
+                {!isRecoveryMode && (
+                  <div
+                    className="absolute top-0 bottom-0 w-0.5 bg-amber-500/60 z-10"
+                    style={{
+                      left: `${(ACADEMIC_RULES.minCreditsPerSemester / maxCreditsAllowed) * 100}%`,
+                    }}
+                  />
+                )}
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${creditBarColor}`}
                   style={{ width: `${creditPercent}%` }}
@@ -420,12 +481,21 @@ export function Simulador() {
               </div>
 
               <div className="flex justify-between text-[10px] text-muted-foreground mt-1.5">
-                <span className="flex items-center gap-0.5">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-0.5" />
-                  Mín. {ACADEMIC_RULES.minCreditsPerSemester} cr
-                </span>
-                <span>Máx. {ACADEMIC_RULES.maxCreditsPerSemester} cr</span>
+                {!isRecoveryMode ? (
+                  <span className="flex items-center gap-0.5">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 mr-0.5" />
+                    Mín. {ACADEMIC_RULES.minCreditsPerSemester} cr
+                  </span>
+                ) : (
+                  <span>Semestre C · Recuperación</span>
+                )}
+                <span>Máx. {maxCreditsAllowed} cr</span>
               </div>
+              {maxCoursesAllowed !== null && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  Máximo de cursos permitidos: {enrollmentSummary.totalCourses} / {maxCoursesAllowed}
+                </p>
+              )}
             </div>
 
             {/* Courses count */}
@@ -434,12 +504,12 @@ export function Simulador() {
                 Cursos seleccionados
               </span>
               <span className="font-bold text-lg">
-                {profile.simulatedCourses.length}
+                {enrollmentSummary.totalCourses}
               </span>
             </div>
 
             {/* Recommended load vs selected */}
-            {recommendedCreditsThisSemester > 0 && (
+            {!isRecoveryMode && recommendedCreditsThisSemester > 0 && (
               <div className="text-sm py-2 border-t border-border space-y-1">
                 <div className="flex justify-between items-center text-muted-foreground">
                   <span>Carga recomendada según la malla</span>
@@ -493,7 +563,11 @@ export function Simulador() {
             {/* Actions */}
             <div className="space-y-3 mt-5">
               <button
-                disabled={profile.simulatedCourses.length === 0}
+                disabled={
+                  profile.simulatedCourses.length === 0 ||
+                  isOverMaximum ||
+                  (isRecoveryMode && Boolean(creditWarning))
+                }
                 onClick={handleSimulateApproval}
                 className="w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/20"
               >

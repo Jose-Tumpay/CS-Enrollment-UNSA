@@ -14,12 +14,14 @@ interface CourseDetailPanelProps {
   course: CourseWithStatus | null;
   onClose: () => void;
   onToggleApprove: (code: string) => void;
+  onMarkFailed: (code: string) => void;
   unlockedCourses: CourseWithStatus[];
   onCourseClick?: (code: string) => void;
 }
 
 const STATUS_LABELS: Record<string, string> = {
   approved: "Aprobado",
+  failed: "Desaprobado",
   available: "Disponible",
   locked: "Bloqueado",
   equivalent: "Equivalente",
@@ -31,6 +33,7 @@ export function CourseDetailPanel({
   course,
   onClose,
   onToggleApprove,
+  onMarkFailed,
   unlockedCourses,
   onCourseClick,
 }: CourseDetailPanelProps) {
@@ -205,6 +208,7 @@ export function CourseDetailPanel({
                 className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider
                 ${course.status === "approved" ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400" : ""}
                 ${course.status === "locked" ? "bg-rose-500/20 text-rose-600 dark:text-rose-400" : ""}
+                ${course.status === "failed" ? "bg-rose-500/20 text-rose-600 dark:text-rose-400" : ""}
                 ${course.status === "available" ? "bg-blue-500/20 text-blue-600 dark:text-blue-400" : ""}
                 ${course.status === "elective" ? "bg-slate-500/20 text-slate-600 dark:text-slate-400" : ""}
               `}
@@ -234,10 +238,25 @@ export function CourseDetailPanel({
               )}
             </button>
 
+            {!isApproved && course.status !== "failed" && (
+              <button
+                onClick={() => onMarkFailed(course.code)}
+                className="w-full mt-2 py-3 px-4 rounded-lg font-bold flex items-center justify-center gap-2 transition-all bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20"
+              >
+                <Ban className="w-4 h-4" />
+                Marcar como desaprobado
+              </button>
+            )}
+
             {isApproved && (
               <p className="text-xs text-muted-foreground mt-2 text-center">
                 Haz clic de nuevo para quitar la aprobación y recalcular la
                 malla.
+              </p>
+            )}
+            {course.status === "failed" && (
+              <p className="text-xs text-rose-600 dark:text-rose-400 mt-2 text-center">
+                Este intento está registrado como desaprobado.
               </p>
             )}
           </div>

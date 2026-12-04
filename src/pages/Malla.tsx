@@ -28,7 +28,7 @@ const VIEW_OPTIONS: { value: ViewMode; label: string; icon: typeof User }[] = [
 
 export function Malla() {
   const engine = useCurriculumEngine();
-  const { toggleCourseApproved } = useStudentStore();
+  const { toggleCourseApproved, failCourses } = useStudentStore();
 
   const [viewMode, setViewMode] = useState<ViewMode>("student");
   const [layout, setLayout] = useState<"horizontal" | "vertical">("horizontal");
@@ -42,10 +42,7 @@ export function Malla() {
     if (!engine) return [];
     if (viewMode === "plan2017") return engine.fullCourses2017;
     if (viewMode === "plan2025") return engine.fullCourses2025;
-    // FIX: In student view, show ONLY the active plan to avoid cross-plan prerequisite confusion
-    return engine.activePlan === "2017"
-      ? engine.fullCourses2017
-      : engine.fullCourses2025;
+    return engine.courses;
   }, [engine, viewMode]);
 
   // Always derive the selected course from the LIVE list so status is never stale
@@ -165,6 +162,7 @@ export function Malla() {
           >
             <option value="ALL">Todos los estados</option>
             <option value="approved">Aprobados</option>
+            <option value="failed">Desaprobados</option>
             <option value="available">Disponibles</option>
             <option value="locked">Bloqueados</option>
             <option value="elective">Electivos</option>
@@ -295,6 +293,7 @@ export function Malla() {
         onToggleApprove={(code) => {
           toggleCourseApproved(code);
         }}
+        onMarkFailed={(code) => failCourses([code])}
         unlockedCourses={
           selectedCourse ? engine.unlockedBy(selectedCourse.code) : []
         }

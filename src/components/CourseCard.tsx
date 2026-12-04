@@ -24,6 +24,7 @@ export const CourseCard = memo(function CourseCard({
     approved: 'status-approved',
     available: 'status-available',
     locked: 'status-locked',
+    failed: 'status-locked',
     equivalent: 'status-equivalent',
     elective: 'status-elective',
     phased_out: 'status-locked',
@@ -34,6 +35,7 @@ export const CourseCard = memo(function CourseCard({
   const StatusIcon = ({
     approved: Check,
     locked: Lock,
+    failed: AlertCircle,
     available: BookOpen,
     equivalent: AlertCircle,
     elective: BookOpen,
@@ -102,6 +104,21 @@ export const CourseCard = memo(function CourseCard({
         {course.isElective && (
           <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-background/40 border border-current/10">
             Electivo
+          </span>
+        )}
+        {course.status === 'failed' && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            Desaprobado
+          </span>
+        )}
+        {course.isInjectedEquivalent && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            Equivalente Plan 2017
+          </span>
+        )}
+        {course.replacedBy && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+            Equivalente: {course.replacedBy}
           </span>
         )}
         {isPhasedOut && (

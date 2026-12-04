@@ -29,6 +29,57 @@ function getDefaultEnrollmentTarget(): EnrollmentTarget {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isEnrollmentTarget(value: unknown): value is EnrollmentTarget {
+  return (
+    isRecord(value) &&
+    typeof value.year === "number" &&
+    Number.isInteger(value.year) &&
+    (value.semester === 1 || value.semester === 2)
+  );
+}
+
+function isCourseAttempt(value: unknown): value is CourseAttempt {
+  return (
+    isRecord(value) &&
+    typeof value.code === "string" &&
+    value.code.length > 0 &&
+    (value.status === "aprobado" || value.status === "desaprobado") &&
+    isEnrollmentTarget(value.enrollmentTarget)
+  );
+}
+
+function parseImportedProfile(value: unknown): StudentProfile {
+  if (
+    !isRecord(value) ||
+    typeof value.entryYear !== "number" ||
+    !Number.isInteger(value.entryYear) ||
+    (value.enrollmentTarget !== undefined &&
+      !isEnrollmentTarget(value.enrollmentTarget)) ||
+    (value.courseHistory !== undefined &&
+      (!Array.isArray(value.courseHistory) ||
+        !value.courseHistory.every(isCourseAttempt))) ||
+    (value.approvedCourses !== undefined &&
+      (!Array.isArray(value.approvedCourses) ||
+        !value.approvedCourses.every((code) => typeof code === "string"))) ||
+    (value.courseHistory === undefined && value.approvedCourses === undefined) ||
+    (value.simulatedCourses !== undefined &&
+      (!Array.isArray(value.simulatedCourses) ||
+        !value.simulatedCourses.every((code) => typeof code === "string"))) ||
+    (value.simulationMode !== undefined &&
+      value.simulationMode !== "regular" &&
+      value.simulationMode !== "recovery") ||
+    (value.lastUpdated !== undefined && typeof value.lastUpdated !== "string")
+  ) {
+    throw new Error("El archivo no contiene un perfil válido de matrícula.");
+  }
+
+  return migrateLegacyProfile(value);
+}
+
 function migrateLegacyProfile(legacy: any): StudentProfile {
   const target: EnrollmentTarget =
     legacy.enrollmentTarget ?? getDefaultEnrollmentTarget();
@@ -68,6 +119,8 @@ interface StudentContextValue {
   saveProfile: (profile: StudentProfile) => void;
   setEnrollmentTarget: (target: EnrollmentTarget) => void;
   setSimulationMode: (mode: SimulationMode) => void;
+  exportProfile: () => void;
+  importProfile: (file: File) => Promise<void>;
 }
 
 const StudentContext = createContext<StudentContextValue | null>(null);
@@ -107,6 +160,29 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     }
     setProfile(toSave);
   }, []);
+
+  const exportProfile = useCallback(() => {
+    if (!profile) return;
+    const blob = new Blob([JSON.stringify(profile, null, 2)], {
+      type: "application/json",
+    });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = `unsa-profile-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+  }, [profile]);
+
+  const importProfile = useCallback(
+    async (file: File) => {
+      const importedData: unknown = JSON.parse(await file.text());
+      saveProfile(parseImportedProfile(importedData));
+    },
+    [saveProfile],
+  );
 
   const updateEntryYear = useCallback(
     (year: number) => {
@@ -262,6 +338,8 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         saveProfile,
         setEnrollmentTarget,
         setSimulationMode,
+        exportProfile,
+        importProfile,
       }}
     >
       {children}

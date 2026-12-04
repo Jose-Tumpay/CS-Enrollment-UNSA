@@ -1,4 +1,6 @@
+import { useRef, useState, type ChangeEvent } from "react";
 import { useCurriculumEngine } from "../hooks/useCurriculumEngine";
+import { useStudentStore } from "../hooks/useStudentStore";
 import {
   BarChart,
   Bar,
@@ -21,12 +23,20 @@ import {
   TrendingUp,
   AlertCircle,
   Scale,
+  Download,
+  Upload,
 } from "lucide-react";
 import { useLocation } from "wouter";
 
 export function Dashboard() {
   const engine = useCurriculumEngine();
+  const { exportProfile, importProfile } = useStudentStore();
   const [, setLocation] = useLocation();
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [dataActionMessage, setDataActionMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   if (!engine) return null;
 
@@ -46,6 +56,37 @@ export function Dashboard() {
   const { enrollmentTarget } = engine;
   const semLabel = enrollmentTarget.semester === 1 ? "A" : "B";
 
+  const handleImportChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      if (
+        !window.confirm(
+          "¿Importar este perfil? Los datos actuales de matrícula serán reemplazados.",
+        )
+      ) {
+        return;
+      }
+      await importProfile(file);
+      setDataActionMessage({
+        type: "success",
+        text: "Perfil importado correctamente.",
+      });
+    } catch (error) {
+      setDataActionMessage({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "No se pudo importar el archivo.",
+      });
+    } finally {
+      input.value = "";
+    }
+  };
+
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
       <header>
@@ -56,6 +97,53 @@ export function Dashboard() {
           Tu progreso académico · Plan {engine.activePlan}
         </p>
       </header>
+
+      <section className="bg-card border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Copia de seguridad</h2>
+          <p className="text-sm text-muted-foreground">
+            Guarda o restaura tu historial y preferencias desde un archivo JSON.
+          </p>
+          {dataActionMessage && (
+            <p
+              role={dataActionMessage.type === "error" ? "alert" : "status"}
+              className={`text-sm mt-2 ${
+                dataActionMessage.type === "error"
+                  ? "text-destructive"
+                  : "text-emerald-600 dark:text-emerald-400"
+              }`}
+            >
+              {dataActionMessage.text}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={exportProfile}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-background hover:bg-muted font-medium text-sm transition-colors"
+          >
+            <Download className="w-4 h-4" />
+            Exportar mis datos
+          </button>
+          <button
+            type="button"
+            onClick={() => importInputRef.current?.click()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-sm transition-colors"
+          >
+            <Upload className="w-4 h-4" />
+            Importar datos
+          </button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportChange}
+            className="hidden"
+            aria-label="Seleccionar archivo JSON de perfil"
+          />
+        </div>
+      </section>
 
       {/* ── Enrollment period banner ───────────────────────────────────────── */}
       <motion.div

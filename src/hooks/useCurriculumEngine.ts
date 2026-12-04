@@ -100,6 +100,8 @@ function computeCourseRoute(
   let status: CourseStatus;
   if (isEffectivelyApproved) {
     status = "approved";
+  } else if (isFailed) {
+    status = "failed";
   } else if (missingPrerequisites.length > 0) {
     status = "locked";
   } else if (course.isElective) {
@@ -132,9 +134,10 @@ export function useCurriculumEngine() {
   return useMemo(() => {
     if (!profile) return null;
 
-    const { entryYear, enrollmentTarget } = profile;
+    const { entryYear, enrollmentTarget, simulationMode } = profile;
     const enrollYear = enrollmentTarget.year;
     const enrollSem = enrollmentTarget.semester;
+    const isRecoveryMode = simulationMode === "recovery";
 
     const ownPlan =
       entryYear < ACADEMIC_RULES.firstCohortPlan2025 ? "2017" : "2025";
@@ -168,7 +171,7 @@ export function useCurriculumEngine() {
       const isApproved = effectiveApproved.has(c.code);
       const isFailed = strictlyFailed.has(c.code);
       const isRetired = is2017CourseRetiredForYear(c, enrollYear);
-      if (!isRetired || isApproved || isFailed) {
+      if (!isRetired || isApproved || isFailed || isRecoveryMode) {
         kept2017.push(c);
       }
     }
@@ -215,46 +218,65 @@ export function useCurriculumEngine() {
       },
     );
 
-    const coursesWithEnrollment: CourseWithStatus[] = coursesWithStatus.map(
-      (course) => {
-        if (course.status === "approved") {
-          return { ...course, availableForEnrollment: false };
-        }
-        if ((course.missingPrerequisites?.length ?? 0) > 0) {
-          return { ...course, availableForEnrollment: false };
-        }
-        if (course.needsRetake && course.retakeEquivalent) {
-          return { ...course, availableForEnrollment: false };
-        }
-
+    const coursesWithEnrollment: CourseWithStatus[] = coursesWithStatus
+      .map((course) => {
         const isRetiredForPeriod =
           course.plan === "2017" &&
           is2017CourseRetiredForYear(course, enrollYear) &&
           !effectiveApproved.has(course.code);
-
         const reschedule = getRescheduledSemester(course.code, enrollYear);
         const isRescheduled =
           reschedule !== null && reschedule.offeredSemester === enrollSem;
-
-        if (isRetiredForPeriod && !isRescheduled) {
-          return {
-            ...course,
-            isRetiredForPeriod,
-            availableForEnrollment: false,
-          };
-        }
-
-        const inTargetSemester = course.semester === enrollSem || isRescheduled;
-
-        return {
+        const courseWithPeriod = {
           ...course,
           isRetiredForPeriod,
-          availableForEnrollment: inTargetSemester,
           isRescheduled,
           rescheduledReason: isRescheduled ? reschedule?.reason : undefined,
         };
-      },
-    );
+
+        if (course.status === "approved") {
+          return { ...courseWithPeriod, availableForEnrollment: false };
+        }
+        if ((course.missingPrerequisites?.length ?? 0) > 0) {
+          return { ...courseWithPeriod, availableForEnrollment: false };
+        }
+        if (course.needsRetake && course.retakeEquivalent) {
+          return { ...courseWithPeriod, availableForEnrollment: false };
+        }
+
+        if (isRecoveryMode) {
+          const isRecoveryCandidate =
+            strictlyFailed.has(course.code) ||
+            isRetiredForPeriod ||
+            (course.replacesEquiv2017Codes?.some((code) =>
+              strictlyFailed.has(code),
+            ) ??
+              false);
+
+          return {
+            ...courseWithPeriod,
+            availableForEnrollment:
+              isRecoveryCandidate && course.hoursLab <= 0,
+          };
+        }
+
+        if (isRetiredForPeriod && !isRescheduled) {
+          return { ...courseWithPeriod, availableForEnrollment: false };
+        }
+
+        return { ...courseWithPeriod, availableForEnrollment: true };
+      })
+      .filter((course) => {
+        if (!isRecoveryMode) return true;
+        const isRecoveryCandidate =
+          strictlyFailed.has(course.code) ||
+          !!course.isRetiredForPeriod ||
+          (course.replacesEquiv2017Codes?.some((code) =>
+            strictlyFailed.has(code),
+          ) ??
+            false);
+        return course.status !== "approved" && isRecoveryCandidate;
+      });
 
     const ownFullCourses = ownPlan === "2017" ? courses2017 : courses2025;
     const progressCourses: CourseWithStatus[] = ownFullCourses.map((c) => {
@@ -404,7 +426,7 @@ export function useCurriculumEngine() {
       longestPath,
     );
 
-    const selectedCourseObjs = coursesWithEnrollment.filter((c) =>
+    const selectedCourseObjs = coursesWithStatus.filter((c) =>
       simulatedSet.has(c.code),
     );
     const simulatedCredits = selectedCourseObjs.reduce(
@@ -437,21 +459,49 @@ export function useCurriculumEngine() {
         }),
     );
 
+    const maxCredits = isRecoveryMode
+      ? ACADEMIC_RULES.recoverySemester.maxCredits
+      : ACADEMIC_RULES.maxCreditsPerSemester;
+    const maxCourses = isRecoveryMode
+      ? ACADEMIC_RULES.recoverySemester.maxCourses
+      : Number.POSITIVE_INFINITY;
+    const selectedUnavailable = selectedCourseObjs.some(
+      (course) =>
+        !coursesWithEnrollment.some(
+          (availableCourse) =>
+            availableCourse.code === course.code &&
+            availableCourse.availableForEnrollment,
+        ),
+    );
+
+    let creditWarning: string | null = null;
+    if (simulatedCredits > maxCredits) {
+      creditWarning = `Excedes el máximo de ${maxCredits} créditos${isRecoveryMode ? " para el Semestre C" : ""}.`;
+    } else if (selectedCourseObjs.length > maxCourses) {
+      creditWarning = `Excedes el máximo de ${maxCourses} cursos permitidos en el Semestre C.`;
+    } else if (selectedUnavailable) {
+      creditWarning = isRecoveryMode
+        ? "En el Semestre C solo puedes simular cursos desaprobados o retirados, sin laboratorio y con prerrequisitos cumplidos."
+        : "Hay cursos seleccionados que no están disponibles para matrícula.";
+    } else if (
+      !isRecoveryMode &&
+      selectedCourseObjs.length > 0 &&
+      simulatedCredits < ACADEMIC_RULES.minCreditsPerSemester
+    ) {
+      creditWarning = `Estás por debajo del mínimo de ${ACADEMIC_RULES.minCreditsPerSemester} créditos.`;
+    }
+
     const enrollmentSummary: EnrollmentSummary = {
       selectedCourses: selectedCourseObjs,
       totalCredits: simulatedCredits,
       totalCourses: selectedCourseObjs.length,
       isUnderMinimum:
+        !isRecoveryMode &&
         profile.simulatedCourses.length > 0 &&
         simulatedCredits < ACADEMIC_RULES.minCreditsPerSemester,
-      isOverMaximum: simulatedCredits > ACADEMIC_RULES.maxCreditsPerSemester,
-      creditWarning:
-        simulatedCredits > ACADEMIC_RULES.maxCreditsPerSemester
-          ? `Excedes el máximo de ${ACADEMIC_RULES.maxCreditsPerSemester} créditos.`
-          : profile.simulatedCourses.length > 0 &&
-              simulatedCredits < ACADEMIC_RULES.minCreditsPerSemester
-            ? `Estás por debajo del mínimo de ${ACADEMIC_RULES.minCreditsPerSemester} créditos.`
-            : null,
+      isOverMaximum:
+        simulatedCredits > maxCredits || selectedCourseObjs.length > maxCourses,
+      creditWarning,
       willUnlock,
     };
 
@@ -495,6 +545,7 @@ export function useCurriculumEngine() {
 
     return {
       activePlan: ownPlan,
+      simulationMode,
       studentCareerYear,
       activePlan2017CareerYears,
       retiredPlan2017CareerYears,
