@@ -10,6 +10,7 @@ interface CourseCardProps {
   isBottleneck?: boolean;
   layout?: 'grid' | 'list';
   dimmed?: boolean; // for courses not yet active (e.g. Plan 2025 year 3-5)
+  cardRef?: (code: string, element: HTMLButtonElement | null) => void;
 }
 
 export const CourseCard = memo(function CourseCard({
@@ -19,6 +20,7 @@ export const CourseCard = memo(function CourseCard({
   isBottleneck,
   layout = 'grid',
   dimmed = false,
+  cardRef,
 }: CourseCardProps) {
   const StatusIcon = ({
     approved: Check,
@@ -70,6 +72,7 @@ export const CourseCard = memo(function CourseCard({
 
   return (
     <motion.button
+      ref={(element) => cardRef?.(course.code, element)}
       layout
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: dimmed ? 0.45 : 1, scale: 1 }}

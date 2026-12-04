@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, useLayoutEffect, useRef } from "react";
 import {
   useCurriculumEngine,
   is2025CourseNotYetActive,
@@ -20,6 +20,14 @@ import {
 
 type ViewMode = "student" | "plan2017" | "plan2025";
 
+interface PrerequisiteWire {
+  sourceCode: string;
+  targetCode: string;
+  path: string;
+  sourceStatus: CourseWithStatus["status"];
+  targetStatus: CourseWithStatus["status"];
+}
+
 const VIEW_OPTIONS: { value: ViewMode; label: string; icon: typeof User }[] = [
   { value: "student", label: "Mi Malla", icon: User },
   { value: "plan2017", label: "Sílabo 2017", icon: BookOpen },
@@ -36,6 +44,15 @@ export function Malla() {
   const [filterComponent, setFilterComponent] = useState<string>("ALL");
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const cardElements = useRef(new Map<string, HTMLButtonElement>());
+  const [prerequisiteWires, setPrerequisiteWires] = useState<PrerequisiteWire[]>([]);
+  const [wireViewBox, setWireViewBox] = useState("0 0 1 1");
+
+  const registerCard = useCallback((code: string, element: HTMLButtonElement | null) => {
+    if (element) cardElements.current.set(code, element);
+    else cardElements.current.delete(code);
+  }, []);
 
   // Pick the course list based on view mode
   const sourceCourses = useMemo(() => {
@@ -67,6 +84,73 @@ export function Malla() {
       return matchSearch && matchComp && matchStatus;
     });
   }, [sourceCourses, search, filterComponent, filterStatus]);
+
+  const refreshPrerequisiteWires = useCallback(() => {
+    const board = boardRef.current;
+    if (!board) return;
+
+    const boardRect = board.getBoundingClientRect();
+    const boardWidth = board.scrollWidth;
+    const boardHeight = board.scrollHeight;
+    setWireViewBox(`0 0 ${Math.max(1, boardWidth)} ${Math.max(1, boardHeight)}`);
+    const visibleCourses = new Map(filteredCourses.map((course) => [course.code, course]));
+    const wires: PrerequisiteWire[] = [];
+
+    for (const target of filteredCourses) {
+      const targetElement = cardElements.current.get(target.code);
+      if (!targetElement) continue;
+      const targetRect = targetElement.getBoundingClientRect();
+      const targetX = targetRect.left - boardRect.left;
+      const targetY = targetRect.top - boardRect.top + targetRect.height / 2;
+
+      for (const prerequisiteCode of target.prerequisites) {
+        const source = visibleCourses.get(prerequisiteCode);
+        const sourceElement = cardElements.current.get(prerequisiteCode);
+        if (!source || !sourceElement) continue;
+
+        const sourceRect = sourceElement.getBoundingClientRect();
+        const sourceX = sourceRect.right - boardRect.left;
+        const sourceY = sourceRect.top - boardRect.top + sourceRect.height / 2;
+        const controlOffset = Math.max(36, Math.abs(targetX - sourceX) * 0.35);
+
+        wires.push({
+          sourceCode: prerequisiteCode,
+          targetCode: target.code,
+          path: `M ${sourceX} ${sourceY} C ${sourceX + controlOffset} ${sourceY}, ${targetX - controlOffset} ${targetY}, ${targetX} ${targetY}`,
+          sourceStatus: source.status,
+          targetStatus: target.status,
+        });
+      }
+    }
+
+    setPrerequisiteWires(wires);
+  }, [filteredCourses]);
+
+  useLayoutEffect(() => {
+    let secondFrame = 0;
+    let settleTimer = 0;
+    const measure = () => refreshPrerequisiteWires();
+    const firstFrame = window.requestAnimationFrame(() => {
+      measure();
+      secondFrame = window.requestAnimationFrame(measure);
+    });
+    settleTimer = window.setTimeout(measure, 320);
+    window.addEventListener("resize", measure);
+
+    const resizeObserver = typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(measure);
+    if (boardRef.current) resizeObserver?.observe(boardRef.current);
+    cardElements.current.forEach((element) => resizeObserver?.observe(element));
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener("resize", measure);
+      resizeObserver?.disconnect();
+    };
+  }, [refreshPrerequisiteWires, layout, viewMode]);
 
   if (!engine) return null;
 
@@ -192,7 +276,46 @@ export function Malla() {
       {/* Grid Content */}
       <div className="flex-1 overflow-auto bg-transparent p-4 md:p-6">
         {layout === "horizontal" ? (
-          <div className="flex gap-6 min-w-max pb-10">
+          <div ref={boardRef} className="relative flex gap-6 min-w-max pb-10">
+            <svg
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
+              viewBox={wireViewBox}
+              preserveAspectRatio="none"
+              style={{ width: boardRef.current?.scrollWidth, height: boardRef.current?.scrollHeight }}
+            >
+              {prerequisiteWires.map((wire) => {
+                const incoming = selectedCode === wire.targetCode;
+                const outgoing = selectedCode === wire.sourceCode;
+                const related = incoming || outgoing;
+                const availableTransition =
+                  wire.sourceStatus === "approved" && wire.targetStatus === "available";
+                const stroke = incoming
+                  ? "#f59e0b"
+                  : outgoing
+                    ? "#10b981"
+                    : availableTransition
+                      ? "#f59e0b"
+                      : "#3f3f46";
+
+                return (
+                  <motion.path
+                    key={`${wire.sourceCode}-${wire.targetCode}`}
+                    d={wire.path}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={related || availableTransition ? 2 : 1.5}
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0 }}
+                    animate={{
+                      pathLength: 1,
+                      opacity: selectedCode ? (related ? 0.95 : 0.1) : availableTransition ? 0.85 : 0.5,
+                    }}
+                    transition={{ pathLength: { duration: 0.55, ease: "easeInOut" }, opacity: { duration: 0.2 } }}
+                  />
+                );
+              })}
+            </svg>
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
@@ -202,7 +325,7 @@ export function Malla() {
               return (
                 <div
                   key={`${y}-${s}`}
-                  className="w-72 flex-shrink-0 flex flex-col gap-3"
+                  className="relative z-[1] w-72 flex-shrink-0 flex flex-col gap-3"
                 >
                   <div className="sticky top-0 z-10 bg-background/90 backdrop-blur-md pb-2 pt-1 border-b border-border/50 mb-2">
                     <h3 className="font-bold text-sm text-muted-foreground">
@@ -218,6 +341,7 @@ export function Malla() {
                     {colCourses.map((course) => (
                       <CourseCard
                         key={course.code}
+                        cardRef={registerCard}
                         course={course}
                         onClick={(c) => setSelectedCode(c.code)}
                         isSelected={selectedCode === course.code}
@@ -240,7 +364,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div className="max-w-4xl mx-auto space-y-8 pb-10">
+          <div ref={boardRef} className="relative max-w-4xl mx-auto space-y-8 pb-10">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
@@ -262,6 +386,7 @@ export function Malla() {
                       {colCourses.map((course) => (
                         <CourseCard
                           key={course.code}
+                          cardRef={registerCard}
                           course={course}
                           onClick={(c) => setSelectedCode(c.code)}
                           isSelected={selectedCode === course.code}
