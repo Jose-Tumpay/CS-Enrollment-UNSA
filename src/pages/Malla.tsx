@@ -404,9 +404,9 @@ export function Malla() {
           initialPositionY={200}
           limitToBounds={true}
           smooth={false}
-          wheel={{ step: 0.05, smoothStep: 0.002 }}
+          wheel={{ step: 0.05 }}
           zoomAnimation={{ animationTime: 150, animationType: "easeOut" }}
-          panning={{ velocityDisabled: true, limitToBounds: true }}
+          panning={{ velocityDisabled: true }}
           doubleClick={{ disabled: true }}
         >
           <TransformComponent
