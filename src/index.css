@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -53,6 +53,17 @@
 
   --font-sans: var(--app-font-sans);
   --font-mono: var(--app-font-mono);
+  --font-display: var(--app-font-display);
+
+  --color-board: var(--board);
+  --color-surf: var(--surf);
+  --color-surf2: var(--surf2);
+  --color-mut: var(--mut);
+  --color-ok: var(--ok);
+  --color-av: var(--av);
+  --color-bl: var(--bl);
+  --color-rt: var(--rt);
+  --color-line: var(--line);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -61,13 +72,24 @@
 }
 
 :root {
+  color-scheme: light;
+  --board: #fafafa;
+  --surf: #ffffff;
+  --surf2: #f4f4f5;
+  --mut: #71717a;
+  --ok: #10b981;
+  --av: #f59e0b;
+  --bl: #6366f1;
+  --rt: #ef4444;
+  --line: #d4d4d8;
+
   --background: 0 0% 98%;
   --foreground: 240 10% 3.9%;
   
   --card: 0 0% 100%;
   --card-foreground: 240 10% 3.9%;
   --card-border: 240 5.9% 90%;
-  
+
   --popover: 0 0% 100%;
   --popover-foreground: 240 10% 3.9%;
   --popover-border: 240 5.9% 90%;
@@ -100,25 +122,37 @@
   --sidebar-accent-foreground: 240 5.9% 10%;
   --sidebar-ring: 221.2 83.2% 53.3%;
 
-  --app-font-sans: 'Inter', sans-serif;
+  --app-font-sans: 'Figtree', sans-serif;
   --app-font-mono: 'JetBrains Mono', monospace;
+  --app-font-display: 'Bricolage Grotesque', sans-serif;
   --radius: 0.5rem;
 }
 
 .dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  
-  --card: 240 10% 3.9%;
-  --card-foreground: 0 0% 98%;
+  color-scheme: dark;
+  --board: #050505;
+  --surf: #121214;
+  --surf2: #1c1c1f;
+  --mut: #a1a1aa;
+  --ok: #10b981;
+  --av: #f59e0b;
+  --bl: #6366f1;
+  --rt: #ef4444;
+  --line: #3f3f46;
+
+  --background: 0 0% 2%;
+  --foreground: 240 5% 96%;
+
+  --card: 240 5% 7.1%;
+  --card-foreground: 240 5% 96%;
   --card-border: 240 3.7% 15.9%;
   
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
+  --popover: 240 5% 7.1%;
+  --popover-foreground: 240 5% 96%;
   --popover-border: 240 3.7% 15.9%;
   
-  --primary: 217.2 91.2% 59.8%;
-  --primary-foreground: 222.2 47.4% 11.2%;
+  --primary: 239 84% 67%;
+  --primary-foreground: 0 0% 100%;
   
   --secondary: 240 3.7% 15.9%;
   --secondary-foreground: 0 0% 98%;
@@ -134,16 +168,45 @@
   
   --border: 240 3.7% 15.9%;
   --input: 240 3.7% 15.9%;
-  --ring: 217.2 91.2% 59.8%;
+  --ring: 239 84% 67%;
   
   --sidebar: 240 10% 3.9%;
   --sidebar-foreground: 240 5% 64.9%;
   --sidebar-border: 240 3.7% 15.9%;
-  --sidebar-primary: 217.2 91.2% 59.8%;
+  --sidebar-primary: 239 84% 67%;
   --sidebar-primary-foreground: 222.2 47.4% 11.2%;
   --sidebar-accent: 240 3.7% 15.9%;
   --sidebar-accent-foreground: 0 0% 98%;
-  --sidebar-ring: 217.2 91.2% 59.8%;
+  --sidebar-ring: 239 84% 67%;
+}
+
+.app-space {
+  background-color: var(--board);
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--line) 62%, transparent) 0.75px, transparent 0.95px),
+    radial-gradient(ellipse 640px 520px at 0% 0%, rgb(59 130 246 / 0.12), transparent 72%),
+    radial-gradient(ellipse 620px 580px at 100% 100%, rgb(6 182 212 / 0.08), transparent 72%);
+  background-size: 22px 22px, auto, auto;
+}
+
+.dock-glass {
+  background: color-mix(in srgb, var(--surf) 78%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.05),
+    0 4px 10px -4px rgb(0 0 0 / 0.28),
+    0 14px 28px -12px rgb(0 0 0 / 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 @layer base {
