@@ -11,6 +11,7 @@ import { Simulador } from "./pages/Simulador";
 import { Progreso } from "./pages/Progreso";
 import { Comparador } from "./pages/Comparador";
 import { Ayuda } from "./pages/Ayuda";
+import { Historial } from "./pages/Historial";
 import { StudentProvider, useStudentContext } from "./context/StudentContext";
 
 const queryClient = new QueryClient();
@@ -57,6 +58,7 @@ function AppRouter() {
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/malla" component={Malla} />
         <Route path="/simulador" component={Simulador} />
+        <Route path="/historial" component={Historial} />
         <Route path="/progreso" component={Progreso} />
         <Route path="/comparador" component={Comparador} />
         <Route path="/ayuda" component={Ayuda} />

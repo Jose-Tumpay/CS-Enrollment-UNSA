@@ -2,7 +2,7 @@ import { Link, useLocation } from 'wouter';
 import { useTheme } from 'next-themes';
 import {
   LayoutDashboard, Grid3x3, CheckSquare, BarChart2,
-  SplitSquareHorizontal, Moon, Sun, LogOut, HelpCircle,
+  SplitSquareHorizontal, Moon, Sun, LogOut, HelpCircle, History,
 } from 'lucide-react';
 import { useStudentStore } from '../hooks/useStudentStore';
 
@@ -19,6 +19,7 @@ export function Layout({ children }: LayoutProps) {
     { href: '/dashboard',   label: 'Dashboard',        icon: LayoutDashboard },
     { href: '/malla',       label: 'Malla Curricular',  icon: Grid3x3 },
     { href: '/simulador',   label: 'Simulador',         icon: CheckSquare },
+    { href: '/historial',   label: 'Historial',         icon: History },
     { href: '/progreso',    label: 'Progreso',          icon: BarChart2 },
     { href: '/comparador',  label: 'Comparador',        icon: SplitSquareHorizontal },
   ];
