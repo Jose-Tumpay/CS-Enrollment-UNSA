@@ -255,8 +255,14 @@ export function useCurriculumEngine() {
           course.plan === "2017" &&
           is2017CourseRetiredForYear(course, enrollYear) &&
           !effectiveApproved.has(course.code);
+        const replacementCode = equiv2017to2025.get(course.code);
+        const replacement = replacementCode
+          ? courseMap2025.get(replacementCode)
+          : undefined;
         const requiresReopening =
-          isRetiredForPeriod && strictlyFailed.has(course.code);
+          isRetiredForPeriod &&
+          strictlyFailed.has(course.code) &&
+          (!replacement || is2025CourseNotYetActive(replacement, enrollYear));
         const reopeningRequested = requestedReopenings.has(course.code);
         const reschedule = getRescheduledSemester(course.code, enrollYear);
         const isRescheduled =
@@ -295,8 +301,11 @@ export function useCurriculumEngine() {
           };
         }
 
-        if (requiresReopening && !reopeningRequested) {
-          return { ...courseWithPeriod, availableForEnrollment: false };
+        if (requiresReopening) {
+          return {
+            ...courseWithPeriod,
+            availableForEnrollment: isRescheduled,
+          };
         }
 
         if (isRetiredForPeriod && !isRescheduled && !reopeningRequested) {
