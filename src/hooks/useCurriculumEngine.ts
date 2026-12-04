@@ -27,6 +27,7 @@ for (const e of equivalencias) {
 
 const courseMap2017 = new Map(courses2017.map((c) => [c.code, c]));
 const courseMap2025 = new Map(courses2025.map((c) => [c.code, c]));
+const EMPTY_SIMULATED_CODES = new Set<string>();
 
 function computeIdealCreditsBySemester(courses: Course[]): number[] {
   const sums = new Array(10).fill(0);
@@ -78,17 +79,46 @@ export function is2025CourseNotYetActive(
   return course.year > currentCohortYear;
 }
 
+function getCoursePrerequisiteState(
+  course: Course,
+  effectiveApproved: Set<string>,
+  simulatedApproved: Set<string> = EMPTY_SIMULATED_CODES,
+) {
+  const isEffectivelyApproved = effectiveApproved.has(course.code);
+  const missingPrerequisites = course.prerequisites.filter(
+    (prerequisite) =>
+      !effectiveApproved.has(prerequisite) &&
+      !simulatedApproved.has(prerequisite),
+  );
+
+  return {
+    isEffectivelyApproved,
+    missingPrerequisites,
+    isLocked: missingPrerequisites.length > 0,
+  };
+}
+
+function courseIsLocked(
+  course: Course,
+  effectiveApproved: Set<string>,
+  simulatedApproved: Set<string> = EMPTY_SIMULATED_CODES,
+): boolean {
+  return getCoursePrerequisiteState(
+    course,
+    effectiveApproved,
+    simulatedApproved,
+  ).isLocked;
+}
+
 function computeCourseRoute(
   course: Course,
   effectiveApproved: Set<string>,
   strictlyFailed: Set<string>,
   isSimulated: boolean,
 ): CourseWithStatus {
-  const isEffectivelyApproved = effectiveApproved.has(course.code);
+  const { isEffectivelyApproved, isLocked, missingPrerequisites } =
+    getCoursePrerequisiteState(course, effectiveApproved);
   const isFailed = strictlyFailed.has(course.code) && !isEffectivelyApproved;
-  const missingPrerequisites = course.prerequisites.filter(
-    (p) => !effectiveApproved.has(p),
-  );
 
   const replacedByCode = hasPlan2025Replacement.has(course.code)
     ? equiv2017to2025.get(course.code)
@@ -102,7 +132,7 @@ function computeCourseRoute(
     status = "approved";
   } else if (isFailed) {
     status = "failed";
-  } else if (missingPrerequisites.length > 0) {
+  } else if (isLocked) {
     status = "locked";
   } else if (course.isElective) {
     status = "elective";
@@ -237,7 +267,7 @@ export function useCurriculumEngine() {
         if (course.status === "approved") {
           return { ...courseWithPeriod, availableForEnrollment: false };
         }
-        if ((course.missingPrerequisites?.length ?? 0) > 0) {
+        if (courseIsLocked(course, effectiveApproved)) {
           return { ...courseWithPeriod, availableForEnrollment: false };
         }
         if (course.needsRetake && course.retakeEquivalent) {
@@ -413,7 +443,7 @@ export function useCurriculumEngine() {
     const availableNow = progressCourses.filter(
       (c) =>
         !strictlyApproved.has(c.code) &&
-        (c.missingPrerequisites?.length ?? 0) === 0,
+        !courseIsLocked(c, effectiveApproved),
     );
     let longestPath = 0;
     for (const c of availableNow) {
@@ -434,29 +464,20 @@ export function useCurriculumEngine() {
       0,
     );
 
-    const projectedApproved = new Set(effectiveApproved);
+    const simulatedApproved = new Set<string>();
     for (const code of profile.simulatedCourses) {
-      projectedApproved.add(code);
+      simulatedApproved.add(code);
       const c25 = equiv2017to2025.get(code);
-      if (c25) projectedApproved.add(c25);
+      if (c25) simulatedApproved.add(c25);
       const c17arr = equiv2025to2017.get(code);
-      if (c17arr) c17arr.forEach((c) => projectedApproved.add(c));
+      if (c17arr) c17arr.forEach((c) => simulatedApproved.add(c));
     }
 
     const willUnlock = coursesWithEnrollment.filter(
       (c) =>
         c.status === "locked" &&
-        c.missingPrerequisites?.every((p) => {
-          const equivalents = expandCodeEquivalents(p);
-          return (
-            equivalents.some((eq) => profile.simulatedCourses.includes(eq)) ||
-            equivalents.some(
-              (eq) =>
-                coursesWithEnrollment.find((x) => x.code === eq)?.status ===
-                "approved",
-            )
-          );
-        }),
+        !simulatedSet.has(c.code) &&
+        !courseIsLocked(c, effectiveApproved, simulatedApproved),
     );
 
     const maxCredits = isRecoveryMode
