@@ -440,6 +440,7 @@ export function useCurriculumEngine() {
     const enrollmentSummary: EnrollmentSummary = {
       selectedCourses: selectedCourseObjs,
       totalCredits: simulatedCredits,
+      totalCourses: selectedCourseObjs.length,
       isUnderMinimum:
         profile.simulatedCourses.length > 0 &&
         simulatedCredits < ACADEMIC_RULES.minCreditsPerSemester,

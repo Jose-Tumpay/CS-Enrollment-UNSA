@@ -95,4 +95,12 @@ export const ACADEMIC_RULES = {
   enrollmentYearsBefore: 1,
   /** Cuántos años hacia adelante mostrar en el selector de periodo de matrícula. */
   enrollmentYearsAhead: 4,
+
+  // ── Semestre de Recuperación (C) ──────────────────────────────────────────
+  /** Reglas específicas para el Semestre C (Recuperación y Nivelación). */
+  recoverySemester: {
+    maxCredits: 12,
+    maxCourses: 2,
+    minStudentsToOpen: 15,
+  },
 } as const;

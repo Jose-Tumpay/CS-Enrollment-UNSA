@@ -11,11 +11,11 @@ import {
   EnrollmentTarget,
   AttemptStatus,
   CourseAttempt,
+  SimulationMode,
 } from "../types";
-import { courses2017 } from "../data/courses2017";
-import { courses2025 } from "../data/courses2025";
 
-const STORE_KEY = "student_profile_v3";
+const STORE_KEY = "student_profile_v4";
+const LEGACY_V3_KEY = "student_profile_v3";
 const LEGACY_V2_KEY = "student_profile_v2";
 const LEGACY_V1_KEY = "student_profile";
 
@@ -29,39 +29,27 @@ function getDefaultEnrollmentTarget(): EnrollmentTarget {
   };
 }
 
-function getActivePlan(entryYear: number): "2017" | "2025" {
-  return entryYear < 2025 ? "2017" : "2025";
-}
-
-function cleanCourseHistory(
-  history: CourseAttempt[],
-  entryYear: number,
-): CourseAttempt[] {
-  const activePlan = getActivePlan(entryYear);
-  const plan2017Codes = new Set(courses2017.map((c) => c.code));
-  const plan2025Codes = new Set(courses2025.map((c) => c.code));
-  return history.filter((attempt) =>
-    activePlan === "2017"
-      ? plan2017Codes.has(attempt.code)
-      : plan2025Codes.has(attempt.code),
-  );
-}
-
 function migrateLegacyProfile(legacy: any): StudentProfile {
   const target: EnrollmentTarget =
     legacy.enrollmentTarget ?? getDefaultEnrollmentTarget();
-  const courseHistory: CourseAttempt[] = (legacy.approvedCourses ?? []).map(
-    (code: string): CourseAttempt => ({
-      code,
-      status: "aprobado",
-      enrollmentTarget: target,
-    }),
-  );
+  const courseHistory: CourseAttempt[] = Array.isArray(legacy.courseHistory)
+    ? legacy.courseHistory
+    : (legacy.approvedCourses ?? []).map(
+        (code: string): CourseAttempt => ({
+          code,
+          status: "aprobado",
+          enrollmentTarget: target,
+        }),
+      );
   return {
     entryYear: legacy.entryYear,
     courseHistory,
-    simulatedCourses: [],
+    simulatedCourses: Array.isArray(legacy.simulatedCourses)
+      ? legacy.simulatedCourses
+      : [],
     enrollmentTarget: target,
+    simulationMode: legacy.simulationMode === "recovery" ? "recovery" : "regular",
+    lastUpdated: legacy.lastUpdated,
   };
 }
 
@@ -79,6 +67,7 @@ interface StudentContextValue {
   approveSimulated: () => void;
   saveProfile: (profile: StudentProfile) => void;
   setEnrollmentTarget: (target: EnrollmentTarget) => void;
+  setSimulationMode: (mode: SimulationMode) => void;
 }
 
 const StudentContext = createContext<StudentContextValue | null>(null);
@@ -89,35 +78,14 @@ export function StudentProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const storedV3 = localStorage.getItem(STORE_KEY);
-      if (storedV3) {
-        const parsed = JSON.parse(storedV3) as StudentProfile;
-        if (!parsed.enrollmentTarget) {
-          parsed.enrollmentTarget = getDefaultEnrollmentTarget();
-        }
-        if (parsed.entryYear) {
-          parsed.courseHistory = cleanCourseHistory(
-            parsed.courseHistory,
-            parsed.entryYear,
-          );
-        }
-        setProfile(parsed);
-        setIsLoaded(true);
-        return;
-      }
-
+      const storedV4 = localStorage.getItem(STORE_KEY);
+      const storedV3 = localStorage.getItem(LEGACY_V3_KEY);
       const storedV2 = localStorage.getItem(LEGACY_V2_KEY);
-      const storedV1 = storedV2 ? null : localStorage.getItem(LEGACY_V1_KEY);
-      const legacyRaw = storedV2 ?? storedV1;
+      const storedV1 = localStorage.getItem(LEGACY_V1_KEY);
+      const rawData = storedV4 ?? storedV3 ?? storedV2 ?? storedV1;
 
-      if (legacyRaw) {
-        const migrated = migrateLegacyProfile(JSON.parse(legacyRaw));
-        if (migrated.entryYear) {
-          migrated.courseHistory = cleanCourseHistory(
-            migrated.courseHistory,
-            migrated.entryYear,
-          );
-        }
+      if (rawData) {
+        const migrated = migrateLegacyProfile(JSON.parse(rawData));
         localStorage.setItem(STORE_KEY, JSON.stringify(migrated));
         setProfile(migrated);
       }
@@ -147,6 +115,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         courseHistory: [],
         simulatedCourses: [],
         enrollmentTarget: getDefaultEnrollmentTarget(),
+        simulationMode: "regular",
       };
       saveProfile(
         profile
@@ -240,7 +209,9 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   }, [profile, saveProfile]);
 
   const resetProfile = useCallback(() => {
-    localStorage.removeItem(STORE_KEY);
+    [STORE_KEY, LEGACY_V3_KEY, LEGACY_V2_KEY, LEGACY_V1_KEY].forEach((key) =>
+      localStorage.removeItem(key),
+    );
     setProfile(null);
   }, []);
 
@@ -266,6 +237,14 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     [profile, saveProfile],
   );
 
+  const setSimulationMode = useCallback(
+    (mode: SimulationMode) => {
+      if (!profile) return;
+      saveProfile({ ...profile, simulationMode: mode });
+    },
+    [profile, saveProfile],
+  );
+
   return (
     <StudentContext.Provider
       value={{
@@ -282,6 +261,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
         approveSimulated,
         saveProfile,
         setEnrollmentTarget,
+        setSimulationMode,
       }}
     >
       {children}

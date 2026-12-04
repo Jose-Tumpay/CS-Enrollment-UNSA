@@ -6,9 +6,11 @@ export type CourseStatus =
   | "locked"
   | "equivalent"
   | "elective"
-  | "phased_out";
+  | "phased_out"
+  | "failed";
 
 export type AttemptStatus = "aprobado" | "desaprobado";
+export type SimulationMode = "regular" | "recovery";
 
 export interface Course {
   code: string;
@@ -55,6 +57,7 @@ export interface StudentProfile {
   courseHistory: CourseAttempt[];
   simulatedCourses: string[];
   enrollmentTarget: EnrollmentTarget;
+  simulationMode: SimulationMode;
   lastUpdated?: string;
 }
 
@@ -82,6 +85,7 @@ export interface CourseWithStatus extends Course {
 export interface EnrollmentSummary {
   selectedCourses: CourseWithStatus[];
   totalCredits: number;
+  totalCourses: number;
   isUnderMinimum: boolean;
   isOverMaximum: boolean;
   creditWarning: string | null;
