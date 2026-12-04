@@ -62,15 +62,25 @@ export function Layout({ children }: LayoutProps) {
     <div className="app-space flex h-[100dvh] w-full overflow-hidden text-foreground print:h-auto print:overflow-visible print:bg-white">
       <aside
         aria-label="Navegación principal"
-        className="dock-glass fixed left-4 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-center rounded-2xl border border-white/10 border-t-white/10 px-2 py-3 min-[720px]:flex print:hidden"
+        className="dock-glass fixed left-4 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-center rounded-2xl border border-white/10 border-t-white/10 bg-zinc-900/60 px-2 py-3 backdrop-blur-xl min-[720px]:flex print:hidden"
       >
         <Link
           href="/dashboard"
           aria-label="Ir al Dashboard"
           aria-current={isCurrentPath(location, '/dashboard') ? 'page' : undefined}
-          className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl text-indigo-300 transition-colors hover:bg-surf2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className={`group relative mb-3 flex h-11 w-11 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+            isCurrentPath(location, '/dashboard')
+              ? 'bg-indigo-400/15 text-indigo-300'
+              : 'text-mut hover:bg-surf2 hover:text-foreground'
+          }`}
         >
           <GraduationCap aria-hidden="true" className="h-5 w-5" />
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            Dashboard
+          </span>
         </Link>
 
         <nav aria-label="Secciones" className="flex flex-col items-center gap-1">
@@ -139,7 +149,7 @@ export function Layout({ children }: LayoutProps) {
         </button>
       </aside>
 
-      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden min-[720px]:pl-20 print:overflow-visible print:pl-0">
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden min-[720px]:pl-28 print:overflow-visible print:pl-0">
         <header className="flex shrink-0 items-center justify-between border-b border-line/50 bg-surf/70 px-4 py-3 backdrop-blur-md min-[720px]:hidden print:hidden">
           <Link
             href="/dashboard"
@@ -158,13 +168,13 @@ export function Layout({ children }: LayoutProps) {
           </Link>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-auto bg-transparent pb-24 min-[720px]:pb-0 print:overflow-visible print:bg-white">
+        <div className="min-h-0 flex-1 overflow-auto bg-transparent [padding-bottom:calc(6rem+env(safe-area-inset-bottom))] min-[720px]:pb-0 print:overflow-visible print:bg-white">
           {children}
         </div>
 
         <nav
           aria-label="Navegación principal"
-          className="dock-glass fixed bottom-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-white/10 border-t-white/10 px-2 py-2 min-[720px]:hidden print:hidden"
+          className="dock-glass fixed [bottom:calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-2xl border border-white/10 border-t-white/10 bg-zinc-900/60 px-1.5 py-2 backdrop-blur-xl sm:gap-1 sm:px-2 min-[720px]:hidden print:hidden"
         >
           {navItems.map((item) => {
             const active = isCurrentPath(location, item.href);
@@ -181,7 +191,7 @@ export function Layout({ children }: LayoutProps) {
                 }`}
               >
                 <item.icon aria-hidden="true" className="h-5 w-5" />
-                {active && <span className="max-w-16 truncate text-[10px] font-medium">{item.label}</span>}
+                {active && <span className="max-w-16 truncate text-[10px] font-medium max-[399px]:hidden">{item.label}</span>}
               </Link>
             );
           })}

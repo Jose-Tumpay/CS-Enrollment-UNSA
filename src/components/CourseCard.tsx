@@ -20,18 +20,6 @@ export const CourseCard = memo(function CourseCard({
   layout = 'grid',
   dimmed = false,
 }: CourseCardProps) {
-  const statusColors: Record<string, string> = {
-    approved: 'status-approved',
-    available: 'status-available',
-    locked: 'status-locked',
-    failed: 'status-locked',
-    equivalent: 'status-equivalent',
-    elective: 'status-elective',
-    phased_out: 'status-locked',
-  };
-
-  const colorClass = statusColors[course.status] ?? 'status-locked';
-
   const StatusIcon = ({
     approved: Check,
     locked: Lock,
@@ -46,6 +34,39 @@ export const CourseCard = memo(function CourseCard({
   // period (not just "has an equivalence somewhere" — most 2017 courses do,
   // whether or not they're actually retired yet).
   const isPhasedOut = !!(course.isRetiredForPeriod && course.status !== 'approved');
+  const statusStyles: Record<string, { surface: string; border: string; text: string; glow?: string }> = {
+    approved: {
+      surface: 'bg-emerald-500/10',
+      border: 'border-emerald-500/30',
+      text: 'text-emerald-50',
+    },
+    available: {
+      surface: 'bg-amber-500/10',
+      border: 'border-amber-500/40',
+      text: 'text-amber-50',
+      glow: 'shadow-[0_0_15px_rgba(245,158,11,0.15)]',
+    },
+    locked: {
+      surface: 'bg-indigo-500/10',
+      border: 'border-indigo-500/30 border-dashed',
+      text: 'text-indigo-100',
+    },
+    failed: {
+      surface: 'bg-rose-500/10',
+      border: 'border-rose-500/30',
+      text: 'text-rose-50',
+    },
+    elective: {
+      surface: 'bg-cyan-500/10',
+      border: 'border-cyan-500/30',
+      text: 'text-cyan-50',
+    },
+  };
+  const statusStyle = isPhasedOut || course.status === 'failed'
+    ? statusStyles.failed
+    : course.status === 'equivalent'
+      ? statusStyles.elective
+      : statusStyles[course.status] ?? statusStyles.locked;
 
   return (
     <motion.button
@@ -56,13 +77,15 @@ export const CourseCard = memo(function CourseCard({
       whileTap={{ scale: 0.98 }}
       onClick={() => onClick(course)}
       className={`
-        w-full text-left rounded-xl border p-4 transition-all duration-200 relative overflow-hidden group
-        ${colorClass}
+        relative w-full overflow-hidden rounded-2xl border bg-zinc-900/40 p-4 text-left backdrop-blur-md transition-all duration-200 group
+        ${statusStyle.border} ${statusStyle.text} ${statusStyle.glow ?? ''}
         ${isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg' : 'hover:shadow-md'}
-        ${layout === 'list' ? 'flex items-center gap-4' : 'flex flex-col h-full min-h-[140px]'}
+        ${layout === 'list' ? '' : 'h-full min-h-[140px]'}
         ${dimmed ? 'cursor-default' : ''}
       `}
     >
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 z-0 ${statusStyle.surface}`} />
+      <div className={`relative z-10 flex w-full ${layout === 'list' ? 'items-center gap-4' : 'h-full min-h-[140px] flex-col'}`}>
       {/* Bottleneck Indicator */}
       {isBottleneck && course.status !== 'approved' && (
         <div
@@ -88,8 +111,8 @@ export const CourseCard = memo(function CourseCard({
       <div className={`flex justify-between items-start w-full ${layout === 'list' ? 'w-auto flex-1' : 'mb-2'}`}>
         <div className="font-mono text-xs opacity-70 font-semibold tracking-wider">{course.code}</div>
         <div className="flex items-center gap-1.5 bg-background/50 backdrop-blur-sm px-2 py-0.5 rounded text-xs font-medium">
-          <StatusIcon className="w-3 h-3" />
-          <span>{course.credits} cr</span>
+          <StatusIcon className={`w-3 h-3 ${course.status === 'approved' ? 'text-emerald-400' : 'text-zinc-400'}`} />
+          <span className="text-zinc-400">{course.credits} cr</span>
         </div>
       </div>
 
@@ -148,6 +171,7 @@ export const CourseCard = memo(function CourseCard({
 
       {/* Hover glow */}
       <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-tr from-white/0 via-white/10 to-transparent pointer-events-none transition-opacity duration-500" />
+      </div>
     </motion.button>
   );
 });

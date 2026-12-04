@@ -91,7 +91,7 @@ export function Malla() {
         : "Sílabo 2025 — Vista Completa";
 
   return (
-    <div className="flex flex-col h-full bg-background relative overflow-hidden">
+    <div className="relative flex h-full flex-col overflow-hidden bg-transparent">
       {/* Top Bar */}
       <div className="p-4 md:px-6 border-b border-border bg-card z-10 shrink-0 space-y-3">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -190,7 +190,7 @@ export function Malla() {
       </div>
 
       {/* Grid Content */}
-      <div className="flex-1 overflow-auto bg-background/30 p-4 md:p-6">
+      <div className="flex-1 overflow-auto bg-transparent p-4 md:p-6">
         {layout === "horizontal" ? (
           <div className="flex gap-6 min-w-max pb-10">
             {semesters.map(({ y, s }) => {

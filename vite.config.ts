@@ -27,6 +27,9 @@ export default defineConfig({
     port,
     strictPort: false,
     host: "0.0.0.0",
+    watch: {
+      ignored: ["**/.agents/**"],
+    },
   },
   preview: {
     port,
