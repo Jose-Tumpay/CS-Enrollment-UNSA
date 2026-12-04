@@ -64,7 +64,7 @@ export function Malla() {
   const engine = useCurriculumEngine();
   const { toggleCourseApproved, failCourses } = useStudentStore();
   const [initialCanvasPositionX] = useState(() =>
-    typeof window !== "undefined" && window.innerWidth < 768 ? 20 : 110,
+    typeof window !== "undefined" && window.innerWidth < 768 ? 20 : 140,
   );
 
   const [viewMode, setViewMode] = useState<ViewMode>("student");
@@ -404,6 +404,7 @@ export function Malla() {
           initialPositionX={initialCanvasPositionX}
           initialPositionY={80}
           centerOnInit={false}
+          centerZoomedOut={true}
           limitToBounds={true}
           maxPositionX={initialCanvasPositionX}
           maxPositionY={80}
@@ -420,7 +421,7 @@ export function Malla() {
             contentStyle={{ minHeight: "100%" }}
           >
         {layout === "horizontal" ? (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 pl-28 pr-32 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-64 min-[768px]:pb-32 min-[768px]:pt-32">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 pl-32 pr-32 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-64 min-[768px]:pb-32 min-[768px]:pt-44">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -535,7 +536,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 pl-28 pr-32 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-64 min-[768px]:pb-32 min-[768px]:pt-32">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 pl-32 pr-32 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-64 min-[768px]:pb-32 min-[768px]:pt-44">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
