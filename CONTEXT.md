@@ -46,3 +46,20 @@ La aplicación incluye la transición curricular 2017/2025, simulación regular 
 - Ejecutar `npm run build` después de cambios.
 - La versión de React instalada en `package.json` es 19.1.0 (no React 18).
 - El servidor de desarrollo utiliza el puerto 5173 si está libre; puede elegir otro puerto si ya está ocupado.
+
+## Reglas Dinámicas del Motor (No Hardcodear)
+
+- `requiresAdminAction`: Se activa dinámicamente si un curso 2017 está retirado, no aprobado y NO tiene equivalente 2025.
+- `Inyección 2025`: Cualquier curso 2025 se inyecta si su equivalente 2017 NO está aprobado.
+- `requiresReopening`: Se activa dinámicamente si un curso 2017 retirado fue desaprobado y su equivalente 2025 aún no está activo por cohorte.
+
+## Lógica del Motor Finalizada (No tocar sin tests)
+
+El motor (`useCurriculumEngine.ts`) ahora opera de forma 100% dinámica. No hay códigos hardcodeados. Las reglas clave son:
+
+1. **Inyección de Equivalentes:** Si un alumno de 2017 no aprobó un curso (sea porque lo jaló o nunca lo llevó) y este tiene
+equivalente 2025, el curso 2025 se inyecta automáticamente en su malla.
+
+2. **Requiere Reapertura:** Si un curso 2017 fue desaprobado y su equivalente 2025 no está activo por la regla de cohortes, se ofrece la opción de reapertura.
+3. **Requiere Trámite:** Si un curso 2017 está retirado, no fue aprobado y NO tiene equivalente 2025, se muestra con un badge de advertencia y se permite simularlo bajo responsabilidad del alumno.
+4. **Semestre C (Recovery):** Modo independiente que filtra solo cursos desaprobados/retirados sin laboratorio y aplica límites de 2 cursos / 12 créditos.
