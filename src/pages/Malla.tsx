@@ -257,9 +257,9 @@ export function Malla() {
         : "Sílabo 2025 — Vista Completa";
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-transparent">
+    <div className="fixed inset-0 z-0 h-[100dvh] w-full overflow-hidden bg-transparent">
       {/* Top Bar */}
-      <div className="z-10 m-4 shrink-0 space-y-3 rounded-2xl border border-black/10 bg-white/60 p-4 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-zinc-900/40">
+      <div className="pointer-events-auto absolute left-[calc(7rem+1rem)] right-4 top-4 z-50 m-0 max-h-[calc(100dvh-2rem)] space-y-3 overflow-y-auto rounded-2xl border border-black/10 bg-white/90 p-4 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/80 max-[767px]:left-2 max-[767px]:right-2 max-[767px]:top-2 max-[767px]:max-h-[calc(100dvh-8rem)]">
         <div className="flex flex-col items-start justify-between gap-3 xl:flex-row xl:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
@@ -375,7 +375,24 @@ export function Malla() {
       </div>
 
       {/* Grid Content */}
-      <div className="relative flex-1 min-h-0 overflow-hidden bg-transparent p-4 md:p-6">
+      <div className="absolute inset-0 z-0 overflow-hidden bg-transparent">
+        <div className="pointer-events-none absolute bottom-4 right-4 z-50 flex flex-col items-end gap-2 max-[767px]:bottom-[calc(5.5rem+env(safe-area-inset-bottom))]">
+          <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-black/10 bg-white/90 p-1.5 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/80">
+            <button onClick={() => transformRef.current?.zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button onClick={() => transformRef.current?.resetTransform()} aria-label="Centrar malla" title="Centrar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
+              <Maximize className="h-4 w-4" />
+            </button>
+            <button onClick={() => transformRef.current?.zoomIn()} aria-label="Acercar malla" title="Acercar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
+              <ZoomIn className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="rounded-lg border border-black/10 bg-white/90 px-3 py-1.5 text-xs text-zinc-600 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/80 dark:text-zinc-400">
+            Arrastra para moverte · rueda para acercar
+          </p>
+        </div>
+
         <TransformWrapper
           ref={transformRef}
           initialScale={1}
@@ -388,29 +405,14 @@ export function Malla() {
           panning={{ velocityDisabled: false }}
           doubleClick={{ disabled: true }}
         >
-          <>
-              <div className="absolute right-6 top-6 z-20 flex items-center gap-1 rounded-xl border border-black/10 bg-white/80 p-1.5 shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/80">
-                <button onClick={() => transformRef.current?.zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
-                  <ZoomOut className="h-4 w-4" />
-                </button>
-                <button onClick={() => transformRef.current?.resetTransform()} aria-label="Centrar malla" title="Centrar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
-                  <Maximize className="h-4 w-4" />
-                </button>
-                <button onClick={() => transformRef.current?.zoomIn()} aria-label="Acercar malla" title="Acercar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
-                  <ZoomIn className="h-4 w-4" />
-                </button>
-              </div>
-              <p className="pointer-events-none absolute bottom-6 left-6 z-20 rounded-lg border border-black/10 bg-white/80 px-3 py-1.5 text-xs text-zinc-600 backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/75 dark:text-zinc-400">
-                Arrastra para moverte · rueda para acercar
-              </p>
-              <TransformComponent
-                wrapperClass="react-transform-wrapper !h-full !w-full !cursor-grab active:!cursor-grabbing"
-                wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden" }}
-                contentClass={`react-transform-component ${layout === "horizontal" ? "!w-max" : "!w-full"}`}
-                contentStyle={{ minHeight: "100%" }}
-              >
+          <TransformComponent
+            wrapperClass="react-transform-wrapper !h-full !w-full !cursor-grab active:!cursor-grabbing"
+            wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden" }}
+            contentClass={`react-transform-component ${layout === "horizontal" ? "!w-max" : "!w-full"}`}
+            contentStyle={{ minHeight: "100%" }}
+          >
         {layout === "horizontal" ? (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex gap-10 min-w-max pb-10">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-80 min-[768px]:gap-10 min-[768px]:px-8 min-[768px]:pb-12 min-[768px]:pt-48">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -525,7 +527,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative max-w-4xl mx-auto space-y-8 pb-10">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-80 min-[768px]:pb-12 min-[768px]:pt-48">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
@@ -576,8 +578,7 @@ export function Malla() {
             })}
           </div>
         )}
-              </TransformComponent>
-          </>
+          </TransformComponent>
         </TransformWrapper>
       </div>
 

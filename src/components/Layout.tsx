@@ -174,7 +174,7 @@ export function Layout({ children }: LayoutProps) {
 
         <nav
           aria-label="Navegación principal"
-          className="dock-glass fixed [bottom:calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-2xl border border-black/10 border-t-black/10 bg-white/70 px-1.5 py-2 backdrop-blur-xl sm:gap-1 sm:px-2 dark:border-white/10 dark:border-t-white/10 dark:bg-zinc-900/60 min-[720px]:hidden print:hidden"
+          className="dock-glass fixed bottom-0 left-0 right-0 z-50 flex w-full max-w-none translate-x-0 items-center justify-center gap-0.5 rounded-t-2xl rounded-b-none border-x-0 border-b-0 border-t border-black/10 bg-white/90 px-1.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur-xl sm:gap-1 sm:px-2 dark:border-t-white/10 dark:bg-zinc-950/90 min-[720px]:hidden print:hidden"
         >
           {navItems.map((item) => {
             const active = isCurrentPath(location, item.href);
