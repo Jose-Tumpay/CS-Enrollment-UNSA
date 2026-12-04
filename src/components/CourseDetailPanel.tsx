@@ -50,7 +50,7 @@ export function CourseDetailPanel({
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="max-w-4xl gap-0 overflow-hidden rounded-2xl border border-white/10 border-t-white/20 bg-zinc-950/90 p-0 text-zinc-100 shadow-2xl shadow-black/60 backdrop-blur-xl">
+      <DialogContent className="max-w-4xl gap-0 overflow-hidden rounded-2xl border border-white/10 border-t-white/20 bg-zinc-900/90 p-0 text-zinc-100 shadow-2xl shadow-black/60 backdrop-blur-xl">
         <div className="border-b border-white/10 px-6 py-5 pr-14">
           <div className="mb-2 flex items-center gap-2 font-mono text-xs text-zinc-400">
             <span className="rounded-md border border-cyan-400/20 bg-cyan-400/10 px-2 py-1 font-semibold text-cyan-300">

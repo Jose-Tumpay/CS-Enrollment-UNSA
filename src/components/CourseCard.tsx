@@ -92,7 +92,7 @@ export const CourseCard = memo(function CourseCard({
       onFocus={() => onHover?.(course.code)}
       onBlur={() => onHover?.(null)}
       className={`
-        relative w-full overflow-hidden rounded-2xl border bg-zinc-900/30 p-4 text-left backdrop-blur-md transition-all duration-200 group
+        relative z-10 w-full overflow-hidden rounded-2xl border bg-zinc-900/30 p-4 text-left backdrop-blur-md transition-all duration-200 group
         ${statusStyle.border} ${statusStyle.text} ${statusStyle.glow ?? ''}
         ${isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg' : 'hover:shadow-md'}
         ${layout === 'list' ? '' : 'h-full min-h-[140px]'}

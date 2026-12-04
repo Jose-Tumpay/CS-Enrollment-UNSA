@@ -32,6 +32,23 @@ interface PrerequisiteWire {
   targetStatus: CourseWithStatus["status"];
 }
 
+function getOffsetWithinBoard(
+  element: HTMLElement,
+  board: HTMLElement,
+): { left: number; top: number } | null {
+  let left = 0;
+  let top = 0;
+  let current: HTMLElement | null = element;
+
+  while (current && current !== board) {
+    left += current.offsetLeft;
+    top += current.offsetTop;
+    current = current.offsetParent as HTMLElement | null;
+  }
+
+  return current === board ? { left, top } : null;
+}
+
 const VIEW_OPTIONS: { value: ViewMode; label: string; icon: typeof User }[] = [
   { value: "student", label: "Mi Malla", icon: User },
   { value: "plan2017", label: "Sílabo 2017", icon: BookOpen },
@@ -51,7 +68,6 @@ export function Malla() {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
-  const transformScale = useRef(1);
   const cardElements = useRef(new Map<string, HTMLButtonElement>());
   const [prerequisiteWires, setPrerequisiteWires] = useState<PrerequisiteWire[]>([]);
   const [wireViewBox, setWireViewBox] = useState("0 0 1 1");
@@ -111,9 +127,8 @@ export function Malla() {
     const board = boardRef.current;
     if (!board) return;
 
-    const boardRect = board.getBoundingClientRect();
-    const boardWidth = board.scrollWidth;
-    const boardHeight = board.scrollHeight;
+    const boardWidth = board.clientWidth;
+    const boardHeight = board.clientHeight;
     setWireViewBox(`0 0 ${Math.max(1, boardWidth)} ${Math.max(1, boardHeight)}`);
     const visibleCourses = new Map(filteredCourses.map((course) => [course.code, course]));
     const wires: PrerequisiteWire[] = [];
@@ -121,19 +136,20 @@ export function Malla() {
     for (const target of filteredCourses) {
       const targetElement = cardElements.current.get(target.code);
       if (!targetElement) continue;
-      const targetRect = targetElement.getBoundingClientRect();
-      const scale = transformScale.current;
-      const targetX = (targetRect.left - boardRect.left) / scale;
-      const targetY = (targetRect.top - boardRect.top + targetRect.height / 2) / scale;
+      const targetOffset = getOffsetWithinBoard(targetElement, board);
+      if (!targetOffset) continue;
+      const targetX = targetOffset.left;
+      const targetY = targetOffset.top + targetElement.offsetHeight / 2;
 
       for (const prerequisiteCode of target.prerequisites) {
         const source = visibleCourses.get(prerequisiteCode);
         const sourceElement = cardElements.current.get(prerequisiteCode);
         if (!source || !sourceElement) continue;
 
-        const sourceRect = sourceElement.getBoundingClientRect();
-        const sourceX = (sourceRect.right - boardRect.left) / scale;
-        const sourceY = (sourceRect.top - boardRect.top + sourceRect.height / 2) / scale;
+        const sourceOffset = getOffsetWithinBoard(sourceElement, board);
+        if (!sourceOffset) continue;
+        const sourceX = sourceOffset.left + sourceElement.offsetWidth;
+        const sourceY = sourceOffset.top + sourceElement.offsetHeight / 2;
         const controlOffset = Math.max(36, Math.abs(targetX - sourceX) * 0.35);
 
         wires.push({
@@ -301,18 +317,11 @@ export function Malla() {
         <TransformWrapper
           initialScale={0.9}
           minScale={0.4}
-          maxScale={2.5}
+          maxScale={1.6}
           centerOnInit
-          wheel={{ step: 0.12 }}
+          wheel={{ step: 0.05 }}
           panning={{ velocityDisabled: true }}
           doubleClick={{ disabled: true }}
-          onTransformed={(_ref, state) => {
-            if (Math.abs(state.scale - transformScale.current) > 0.001) {
-              transformScale.current = state.scale;
-              window.requestAnimationFrame(refreshPrerequisiteWires);
-            }
-          }}
-          wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden" }}
         >
           {({ zoomIn, zoomOut, resetTransform }) => (
             <>
@@ -332,6 +341,7 @@ export function Malla() {
               </p>
               <TransformComponent
                 wrapperClass="!h-full !w-full !cursor-grab active:!cursor-grabbing"
+                wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden" }}
                 contentClass={layout === "horizontal" ? "!w-max" : "!w-full"}
                 contentStyle={{ minHeight: "100%" }}
               >
@@ -342,7 +352,6 @@ export function Malla() {
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
               viewBox={wireViewBox}
               preserveAspectRatio="none"
-              style={{ width: boardRef.current?.scrollWidth, height: boardRef.current?.scrollHeight }}
             >
               {prerequisiteWires.map((wire) => {
                 const incoming = focusedCode === wire.targetCode;
