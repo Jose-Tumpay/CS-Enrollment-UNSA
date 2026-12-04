@@ -442,7 +442,11 @@ export function Malla() {
                         : availableTransition
                           ? "#f59e0b"
                           : "#3f3f46";
-                const baseOpacity = showAllWires ? 0.3 : availableTransition ? 0.85 : 0;
+                const baseOpacity = showAllWires
+                  ? 0.3
+                  : focusedCode && availableTransition
+                    ? 0.85
+                    : 0;
 
                 return (
                   <motion.path
@@ -580,7 +584,11 @@ export function Malla() {
       <CourseDetailPanel
         course={selectedCourse}
         open={detailOpen}
-        onClose={() => setDetailOpen(false)}
+        onClose={() => {
+          setDetailOpen(false);
+          setSelectedCode(null);
+          setHoveredCode(null);
+        }}
         onToggleApprove={(code) => {
           toggleCourseApproved(code);
         }}

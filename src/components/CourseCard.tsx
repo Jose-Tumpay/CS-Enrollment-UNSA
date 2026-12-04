@@ -24,7 +24,7 @@ export const CourseCard = memo(function CourseCard({
   dimmed = false,
   cardRef,
   deemphasized = false,
-  onHover,
+  onHover = () => undefined,
 }: CourseCardProps) {
   const setCardRef = useCallback(
     (element: HTMLButtonElement | null) => cardRef?.(course.code, element),
@@ -87,10 +87,10 @@ export const CourseCard = memo(function CourseCard({
       whileHover={{ y: -2, scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       onClick={() => onClick(course)}
-      onMouseEnter={() => onHover?.(course.code)}
-      onMouseLeave={() => onHover?.(null)}
-      onFocus={() => onHover?.(course.code)}
-      onBlur={() => onHover?.(null)}
+      onMouseEnter={() => onHover(course.code)}
+      onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(course.code)}
+      onBlur={() => onHover(null)}
       className={`
         relative z-10 w-full overflow-hidden rounded-2xl border bg-white/60 p-4 text-left backdrop-blur-md transition-all duration-200 group dark:bg-zinc-900/30
         ${statusStyle.border} ${statusStyle.text} ${statusStyle.glow ?? ''}
