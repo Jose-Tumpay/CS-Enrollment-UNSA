@@ -64,7 +64,7 @@ export function Malla() {
   const engine = useCurriculumEngine();
   const { toggleCourseApproved, failCourses } = useStudentStore();
   const [initialCanvasPositionX] = useState(() =>
-    typeof window !== "undefined" && window.innerWidth < 768 ? 20 : 120,
+    typeof window !== "undefined" && window.innerWidth < 768 ? 20 : 110,
   );
 
   const [viewMode, setViewMode] = useState<ViewMode>("student");
@@ -402,8 +402,11 @@ export function Malla() {
           minScale={0.5}
           maxScale={1.5}
           initialPositionX={initialCanvasPositionX}
-          initialPositionY={120}
+          initialPositionY={80}
           centerOnInit={false}
+          limitToBounds={true}
+          maxPositionX={initialCanvasPositionX}
+          maxPositionY={80}
           smooth={false}
           wheel={{ step: 0.1 }}
           zoomAnimation={{ animationTime: 250, animationType: "linear" }}
@@ -417,7 +420,7 @@ export function Malla() {
             contentStyle={{ minHeight: "100%" }}
           >
         {layout === "horizontal" ? (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-80 min-[768px]:gap-10 min-[768px]:px-8 min-[768px]:pb-12 min-[768px]:pt-48">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 pl-28 pr-32 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-64 min-[768px]:pb-32 min-[768px]:pt-32">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -532,7 +535,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-80 min-[768px]:pb-12 min-[768px]:pt-48">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 pl-28 pr-32 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-64 min-[768px]:pb-32 min-[768px]:pt-32">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
