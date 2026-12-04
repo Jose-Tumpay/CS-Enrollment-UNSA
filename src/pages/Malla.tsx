@@ -371,8 +371,10 @@ export function Malla() {
           minScale={0.4}
           maxScale={1.6}
           centerOnInit
-          smooth
-          wheel={{ step: 0.1 }}
+          smooth={true}
+          wheel={{ step: 0.05 }}
+          zoomAnimation={{ animationTime: 200, animationType: "easeOut" }}
+          velocityAnimation={{ disabled: true }}
           panning={{ velocityDisabled: true }}
           doubleClick={{ disabled: true }}
         >
@@ -392,9 +394,9 @@ export function Malla() {
                 Arrastra para moverte · rueda para acercar
               </p>
               <TransformComponent
-                wrapperClass="!h-full !w-full !cursor-grab active:!cursor-grabbing"
+                wrapperClass="react-transform-wrapper !h-full !w-full !cursor-grab active:!cursor-grabbing"
                 wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden" }}
-                contentClass={layout === "horizontal" ? "!w-max" : "!w-full"}
+                contentClass={`react-transform-component ${layout === "horizontal" ? "!w-max" : "!w-full"}`}
                 contentStyle={{ minHeight: "100%" }}
               >
         {layout === "horizontal" ? (
