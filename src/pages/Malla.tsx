@@ -371,10 +371,9 @@ export function Malla() {
           minScale={0.4}
           maxScale={1.6}
           centerOnInit
-          smooth={true}
-          wheel={{ step: 0.05 }}
-          zoomAnimation={{ animationTime: 200, animationType: "easeOut" }}
-          velocityAnimation={{ disabled: true }}
+          smooth={false}
+          wheel={{ step: 0.02 }}
+          zoomAnimation={{ animationTime: 250, animationType: "easeOut" }}
           panning={{ velocityDisabled: true }}
           doubleClick={{ disabled: true }}
         >
