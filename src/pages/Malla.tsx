@@ -253,113 +253,118 @@ export function Malla() {
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-transparent">
       {/* Top Bar */}
-      <div className="p-4 md:px-6 border-b border-border bg-card z-10 shrink-0 space-y-3">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div className="z-10 m-4 shrink-0 space-y-3 rounded-2xl border border-white/10 bg-zinc-900/40 p-4 shadow-lg backdrop-blur-xl">
+        <div className="flex flex-col items-start justify-between gap-3 xl:flex-row xl:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
               Malla Curricular
             </h1>
-            <p className="text-muted-foreground text-sm">{viewLabel}</p>
+            <p className="text-sm text-zinc-400">{viewLabel}</p>
           </div>
 
-          {/* View mode switcher */}
-          <div className="flex bg-muted/50 rounded-lg p-1 border border-border gap-0.5">
-            {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
-              <button
-                key={value}
-                onClick={() => setViewMode(value)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                  viewMode === value
-                    ? "bg-background shadow-sm text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {label}
-              </button>
-            ))}
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end xl:w-auto">
+            {/* View mode switcher */}
+            <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg border border-white/10 bg-zinc-950/50 p-1">
+              {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
+                <button
+                  key={value}
+                  onClick={() => setViewMode(value)}
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${
+                    viewMode === value
+                      ? "bg-white/10 text-zinc-100 shadow-sm"
+                      : "text-zinc-400 hover:text-zinc-100"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={showAllWires}
+              onClick={() => setShowAllWires((visible) => !visible)}
+              className={`inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+                showAllWires
+                  ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-200"
+                  : "border-white/10 bg-zinc-950/50 text-zinc-400 hover:text-zinc-100"
+              }`}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              {showAllWires ? "Ocultar hilos" : "Ver todos los hilos"}
+            </button>
+
+            {viewMode === "plan2025" && (
+              <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-400">
+                ⚠ Años 3–5: aún sin cohorte 2025 (en implementación)
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Search + layout toggle */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+          <div className="relative w-full max-w-md flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
               placeholder="Buscar curso por nombre o código..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-input/30 border border-border rounded-lg pl-9 pr-4 py-2 text-sm focus:ring-2 focus:ring-primary/50 outline-none"
+              className="w-full rounded-lg border border-white/10 bg-zinc-950/50 py-2 pl-9 pr-4 text-sm text-zinc-300 outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-cyan-500/50"
             />
           </div>
 
-          <div className="flex bg-muted/50 rounded-lg p-1 border border-border">
+          <div className="flex flex-wrap items-center gap-2">
+            <Filter className="h-4 w-4 text-zinc-500" aria-hidden="true" />
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              aria-label="Filtrar cursos por estado"
+              className="rounded-lg border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-300 outline-none focus:ring-2 focus:ring-cyan-500/50"
+            >
+              <option value="ALL">Todos los estados</option>
+              <option value="approved">Aprobados</option>
+              <option value="failed">Desaprobados</option>
+              <option value="available">Disponibles</option>
+              <option value="locked">Bloqueados</option>
+              <option value="elective">Electivos</option>
+            </select>
+
+            <select
+              value={filterComponent}
+              onChange={(e) => setFilterComponent(e.target.value)}
+              aria-label="Filtrar cursos por área"
+              className="max-w-full rounded-lg border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-300 outline-none focus:ring-2 focus:ring-cyan-500/50"
+            >
+              <option value="ALL">Todas las áreas</option>
+              <option value="D">Capacidades de Aprendizaje (D)</option>
+              <option value="E">Formación Humanística (E)</option>
+              <option value="F">Estudios Específicos (F)</option>
+              <option value="G">Estudios de Especialidad (G)</option>
+            </select>
+          </div>
+
+          <div className="flex w-fit shrink-0 rounded-lg border border-white/10 bg-zinc-950/50 p-1 lg:ml-auto">
             <button
               onClick={() => setLayout("horizontal")}
-              className={`p-1.5 rounded-md transition-colors ${layout === "horizontal" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${layout === "horizontal" ? "bg-white/10 text-zinc-100 shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
               title="Vista en Columnas"
+              aria-label="Vista en columnas"
+              aria-pressed={layout === "horizontal"}
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="h-4 w-4" />
             </button>
             <button
               onClick={() => setLayout("vertical")}
-              className={`p-1.5 rounded-md transition-colors ${layout === "vertical" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${layout === "vertical" ? "bg-white/10 text-zinc-100 shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
               title="Vista en Lista"
+              aria-label="Vista en lista"
+              aria-pressed={layout === "vertical"}
             >
-              <List className="w-4 h-4" />
+              <List className="h-4 w-4" />
             </button>
           </div>
-        </div>
-
-        {/* Filters */}
-        <div className="flex flex-wrap gap-2 items-center">
-          <Filter className="w-4 h-4 text-muted-foreground" />
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="bg-background border border-border text-xs rounded-full px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            <option value="ALL">Todos los estados</option>
-            <option value="approved">Aprobados</option>
-            <option value="failed">Desaprobados</option>
-            <option value="available">Disponibles</option>
-            <option value="locked">Bloqueados</option>
-            <option value="elective">Electivos</option>
-          </select>
-
-          <select
-            value={filterComponent}
-            onChange={(e) => setFilterComponent(e.target.value)}
-            className="bg-background border border-border text-xs rounded-full px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            <option value="ALL">Todas las áreas</option>
-            <option value="D">Capacidades de Aprendizaje (D)</option>
-            <option value="E">Formación Humanística (E)</option>
-            <option value="F">Estudios Específicos (F)</option>
-            <option value="G">Estudios de Especialidad (G)</option>
-          </select>
-
-          <button
-            type="button"
-            aria-pressed={showAllWires}
-            onClick={() => setShowAllWires((visible) => !visible)}
-            className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
-              showAllWires
-                ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-200"
-                : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <GitBranch className="h-3.5 w-3.5" />
-            {showAllWires ? "Ocultar hilos" : "Ver todos los hilos"}
-          </button>
-
-          {/* 2025 plan notice */}
-          {viewMode === "plan2025" && (
-            <span className="text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2.5 py-1 rounded-full font-medium">
-              ⚠ Años 3–5: aún sin cohorte 2025 (en implementación)
-            </span>
-          )}
         </div>
       </div>
 
