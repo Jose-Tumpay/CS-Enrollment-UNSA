@@ -8,6 +8,7 @@ import { CourseCard } from "../components/CourseCard";
 import { CourseDetailPanel } from "../components/CourseDetailPanel";
 import { CourseWithStatus } from "../types";
 import { motion, AnimatePresence } from "framer-motion";
+import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import {
   Search,
   LayoutGrid,
@@ -16,6 +17,9 @@ import {
   User,
   BookOpen,
   Layers,
+  ZoomIn,
+  ZoomOut,
+  Maximize,
 } from "lucide-react";
 
 type ViewMode = "student" | "plan2017" | "plan2025";
@@ -44,7 +48,10 @@ export function Malla() {
   const [filterComponent, setFilterComponent] = useState<string>("ALL");
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const [hoveredCode, setHoveredCode] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
+  const transformScale = useRef(1);
   const cardElements = useRef(new Map<string, HTMLButtonElement>());
   const [prerequisiteWires, setPrerequisiteWires] = useState<PrerequisiteWire[]>([]);
   const [wireViewBox, setWireViewBox] = useState("0 0 1 1");
@@ -85,6 +92,21 @@ export function Malla() {
     });
   }, [sourceCourses, search, filterComponent, filterStatus]);
 
+  const focusedCode = hoveredCode ?? selectedCode;
+  const connectedCodes = useMemo(() => {
+    const connected = new Set<string>();
+    if (!focusedCode) return connected;
+    connected.add(focusedCode);
+    for (const course of filteredCourses) {
+      if (course.code === focusedCode) {
+        course.prerequisites.forEach((code) => connected.add(code));
+      } else if (course.prerequisites.includes(focusedCode)) {
+        connected.add(course.code);
+      }
+    }
+    return connected;
+  }, [focusedCode, filteredCourses]);
+
   const refreshPrerequisiteWires = useCallback(() => {
     const board = boardRef.current;
     if (!board) return;
@@ -100,8 +122,9 @@ export function Malla() {
       const targetElement = cardElements.current.get(target.code);
       if (!targetElement) continue;
       const targetRect = targetElement.getBoundingClientRect();
-      const targetX = targetRect.left - boardRect.left;
-      const targetY = targetRect.top - boardRect.top + targetRect.height / 2;
+      const scale = transformScale.current;
+      const targetX = (targetRect.left - boardRect.left) / scale;
+      const targetY = (targetRect.top - boardRect.top + targetRect.height / 2) / scale;
 
       for (const prerequisiteCode of target.prerequisites) {
         const source = visibleCourses.get(prerequisiteCode);
@@ -109,8 +132,8 @@ export function Malla() {
         if (!source || !sourceElement) continue;
 
         const sourceRect = sourceElement.getBoundingClientRect();
-        const sourceX = sourceRect.right - boardRect.left;
-        const sourceY = sourceRect.top - boardRect.top + sourceRect.height / 2;
+        const sourceX = (sourceRect.right - boardRect.left) / scale;
+        const sourceY = (sourceRect.top - boardRect.top + sourceRect.height / 2) / scale;
         const controlOffset = Math.max(36, Math.abs(targetX - sourceX) * 0.35);
 
         wires.push({
@@ -274,9 +297,46 @@ export function Malla() {
       </div>
 
       {/* Grid Content */}
-      <div className="flex-1 overflow-auto bg-transparent p-4 md:p-6">
+      <div className="relative flex-1 min-h-0 overflow-hidden bg-transparent p-4 md:p-6">
+        <TransformWrapper
+          initialScale={0.9}
+          minScale={0.4}
+          maxScale={2.5}
+          centerOnInit
+          wheel={{ step: 0.12 }}
+          panning={{ velocityDisabled: true }}
+          doubleClick={{ disabled: true }}
+          onTransformed={(_ref, state) => {
+            if (Math.abs(state.scale - transformScale.current) > 0.001) {
+              transformScale.current = state.scale;
+              window.requestAnimationFrame(refreshPrerequisiteWires);
+            }
+          }}
+          wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden" }}
+        >
+          {({ zoomIn, zoomOut, resetTransform }) => (
+            <>
+              <div className="absolute right-6 top-6 z-20 flex items-center gap-1 rounded-xl border border-white/10 bg-zinc-950/80 p-1.5 shadow-lg backdrop-blur-md">
+                <button onClick={() => zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                  <ZoomOut className="h-4 w-4" />
+                </button>
+                <button onClick={() => resetTransform()} aria-label="Centrar malla" title="Centrar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                  <Maximize className="h-4 w-4" />
+                </button>
+                <button onClick={() => zoomIn()} aria-label="Acercar malla" title="Acercar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="pointer-events-none absolute bottom-6 left-6 z-20 rounded-lg border border-white/10 bg-zinc-950/75 px-3 py-1.5 text-xs text-zinc-400 backdrop-blur-md">
+                Arrastra para moverte · rueda para acercar
+              </p>
+              <TransformComponent
+                wrapperClass="!h-full !w-full !cursor-grab active:!cursor-grabbing"
+                contentClass={layout === "horizontal" ? "!w-max" : "!w-full"}
+                contentStyle={{ minHeight: "100%" }}
+              >
         {layout === "horizontal" ? (
-          <div ref={boardRef} className="relative flex gap-6 min-w-max pb-10">
+          <div ref={boardRef} className="relative flex gap-10 min-w-max pb-10">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -285,8 +345,8 @@ export function Malla() {
               style={{ width: boardRef.current?.scrollWidth, height: boardRef.current?.scrollHeight }}
             >
               {prerequisiteWires.map((wire) => {
-                const incoming = selectedCode === wire.targetCode;
-                const outgoing = selectedCode === wire.sourceCode;
+                const incoming = focusedCode === wire.targetCode;
+                const outgoing = focusedCode === wire.sourceCode;
                 const related = incoming || outgoing;
                 const availableTransition =
                   wire.sourceStatus === "approved" && wire.targetStatus === "available";
@@ -304,12 +364,12 @@ export function Malla() {
                     d={wire.path}
                     fill="none"
                     stroke={stroke}
-                    strokeWidth={related || availableTransition ? 2 : 1.5}
+                    strokeWidth={related ? 3.25 : availableTransition ? 2 : 1.5}
                     strokeLinecap="round"
                     initial={{ pathLength: 0 }}
                     animate={{
                       pathLength: 1,
-                      opacity: selectedCode ? (related ? 0.95 : 0.1) : availableTransition ? 0.85 : 0.5,
+                      opacity: focusedCode ? (related ? 1 : 0.04) : availableTransition ? 0.85 : 0.5,
                     }}
                     transition={{ pathLength: { duration: 0.55, ease: "easeInOut" }, opacity: { duration: 0.2 } }}
                   />
@@ -325,7 +385,7 @@ export function Malla() {
               return (
                 <div
                   key={`${y}-${s}`}
-                  className="relative z-[1] w-72 flex-shrink-0 flex flex-col gap-3"
+                  className="relative z-[1] w-72 flex-shrink-0 flex flex-col gap-8"
                 >
                   <div className="sticky top-0 z-10 bg-background/90 backdrop-blur-md pb-2 pt-1 border-b border-border/50 mb-2">
                     <h3 className="font-bold text-sm text-muted-foreground">
@@ -343,7 +403,12 @@ export function Malla() {
                         key={course.code}
                         cardRef={registerCard}
                         course={course}
-                        onClick={(c) => setSelectedCode(c.code)}
+                        onClick={(c) => {
+                          setSelectedCode(c.code);
+                          setDetailOpen(true);
+                        }}
+                        onHover={setHoveredCode}
+                        deemphasized={!!focusedCode && !connectedCodes.has(course.code)}
                         isSelected={selectedCode === course.code}
                         isBottleneck={engine.bottleneckCourses.some(
                           (bc) => bc.code === course.code,
@@ -381,14 +446,19 @@ export function Malla() {
                       </span>
                     )}
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <AnimatePresence mode="popLayout">
                       {colCourses.map((course) => (
                         <CourseCard
                           key={course.code}
                           cardRef={registerCard}
                           course={course}
-                          onClick={(c) => setSelectedCode(c.code)}
+                          onClick={(c) => {
+                            setSelectedCode(c.code);
+                            setDetailOpen(true);
+                          }}
+                          onHover={setHoveredCode}
+                          deemphasized={!!focusedCode && !connectedCodes.has(course.code)}
                           isSelected={selectedCode === course.code}
                           isBottleneck={engine.bottleneckCourses.some(
                             (bc) => bc.code === course.code,
@@ -410,11 +480,16 @@ export function Malla() {
             })}
           </div>
         )}
+              </TransformComponent>
+            </>
+          )}
+        </TransformWrapper>
       </div>
 
       <CourseDetailPanel
         course={selectedCourse}
-        onClose={() => setSelectedCode(null)}
+        open={detailOpen}
+        onClose={() => setDetailOpen(false)}
         onToggleApprove={(code) => {
           toggleCourseApproved(code);
         }}

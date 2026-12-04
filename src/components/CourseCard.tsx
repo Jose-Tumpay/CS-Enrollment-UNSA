@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import { CourseWithStatus } from '../types';
 import { motion } from 'framer-motion';
 import { Check, Lock, AlertCircle, BookOpen, Ban } from 'lucide-react';
@@ -11,6 +11,8 @@ interface CourseCardProps {
   layout?: 'grid' | 'list';
   dimmed?: boolean; // for courses not yet active (e.g. Plan 2025 year 3-5)
   cardRef?: (code: string, element: HTMLButtonElement | null) => void;
+  deemphasized?: boolean;
+  onHover?: (code: string | null) => void;
 }
 
 export const CourseCard = memo(function CourseCard({
@@ -21,7 +23,13 @@ export const CourseCard = memo(function CourseCard({
   layout = 'grid',
   dimmed = false,
   cardRef,
+  deemphasized = false,
+  onHover,
 }: CourseCardProps) {
+  const setCardRef = useCallback(
+    (element: HTMLButtonElement | null) => cardRef?.(course.code, element),
+    [cardRef, course.code],
+  );
   const StatusIcon = ({
     approved: Check,
     locked: Lock,
@@ -72,15 +80,19 @@ export const CourseCard = memo(function CourseCard({
 
   return (
     <motion.button
-      ref={(element) => cardRef?.(course.code, element)}
+      ref={setCardRef}
       layout
       initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: dimmed ? 0.45 : 1, scale: 1 }}
+      animate={{ opacity: deemphasized ? 0.2 : dimmed ? 0.45 : 1, scale: 1 }}
       whileHover={{ y: -2, scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       onClick={() => onClick(course)}
+      onMouseEnter={() => onHover?.(course.code)}
+      onMouseLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(course.code)}
+      onBlur={() => onHover?.(null)}
       className={`
-        relative w-full overflow-hidden rounded-2xl border bg-zinc-900/40 p-4 text-left backdrop-blur-md transition-all duration-200 group
+        relative w-full overflow-hidden rounded-2xl border bg-zinc-900/30 p-4 text-left backdrop-blur-md transition-all duration-200 group
         ${statusStyle.border} ${statusStyle.text} ${statusStyle.glow ?? ''}
         ${isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg' : 'hover:shadow-md'}
         ${layout === 'list' ? '' : 'h-full min-h-[140px]'}
