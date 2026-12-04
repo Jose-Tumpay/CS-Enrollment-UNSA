@@ -367,14 +367,14 @@ export function Malla() {
       <div className="relative flex-1 min-h-0 overflow-hidden bg-transparent p-4 md:p-6">
         <TransformWrapper
           ref={transformRef}
-          initialScale={0.9}
-          minScale={0.4}
-          maxScale={1.6}
+          initialScale={1}
+          minScale={0.5}
+          maxScale={1.5}
           centerOnInit
           smooth={false}
-          wheel={{ step: 0.02 }}
-          zoomAnimation={{ animationTime: 250, animationType: "easeOut" }}
-          panning={{ velocityDisabled: true }}
+          wheel={{ step: 0.1 }}
+          zoomAnimation={{ animationTime: 250, animationType: "linear" }}
+          panning={{ velocityDisabled: false }}
           doubleClick={{ disabled: true }}
         >
           <>
