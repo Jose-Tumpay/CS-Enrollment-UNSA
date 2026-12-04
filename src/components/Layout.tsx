@@ -51,7 +51,7 @@ export function Layout({ children }: LayoutProps) {
       <ThemeIcon aria-hidden="true" className="h-5 w-5" />
       <span
         role="tooltip"
-        className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 max-[719px]:hidden"
+        className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-black/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-white/10 max-[719px]:hidden"
       >
         {themeLabel}
       </span>
@@ -62,7 +62,7 @@ export function Layout({ children }: LayoutProps) {
     <div className="app-space flex h-[100dvh] w-full overflow-hidden text-foreground print:h-auto print:overflow-visible print:bg-white">
       <aside
         aria-label="Navegación principal"
-        className="dock-glass fixed left-4 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-center rounded-2xl border border-white/10 border-t-white/10 bg-zinc-900/60 px-2 py-3 backdrop-blur-xl min-[720px]:flex print:hidden"
+        className="dock-glass fixed left-4 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-center rounded-2xl border border-black/10 border-t-black/10 bg-white/70 px-2 py-3 backdrop-blur-xl dark:border-white/10 dark:border-t-white/10 dark:bg-zinc-900/60 min-[720px]:flex print:hidden"
       >
         <Link
           href="/dashboard"
@@ -70,14 +70,14 @@ export function Layout({ children }: LayoutProps) {
           aria-current={isCurrentPath(location, '/dashboard') ? 'page' : undefined}
           className={`group relative mb-3 flex h-11 w-11 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
             isCurrentPath(location, '/dashboard')
-              ? 'bg-indigo-400/15 text-indigo-300'
+              ? 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300'
               : 'text-mut hover:bg-surf2 hover:text-foreground'
           }`}
         >
           <GraduationCap aria-hidden="true" className="h-5 w-5" />
           <span
             role="tooltip"
-            className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-black/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-white/10"
           >
             Dashboard
           </span>
@@ -94,14 +94,14 @@ export function Layout({ children }: LayoutProps) {
                 aria-current={active ? 'page' : undefined}
                 className={`group relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   active
-                    ? 'bg-indigo-400/15 text-indigo-300'
+                    ? 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300'
                     : 'text-mut hover:bg-surf2 hover:text-foreground'
                 }`}
               >
                 <item.icon aria-hidden="true" className="h-5 w-5" />
                 <span
                   role="tooltip"
-                  className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                  className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-black/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-white/10"
                 >
                   {item.label}
                 </span>
@@ -120,7 +120,7 @@ export function Layout({ children }: LayoutProps) {
           <HelpCircle aria-hidden="true" className="h-5 w-5" />
           <span
             role="tooltip"
-            className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-black/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-white/10"
           >
             Ayuda
           </span>
@@ -142,7 +142,7 @@ export function Layout({ children }: LayoutProps) {
           <LogOut aria-hidden="true" className="h-5 w-5" />
           <span
             role="tooltip"
-            className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg border border-black/10 bg-surf px-3 py-2 text-xs font-medium text-foreground opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-white/10"
           >
             Reiniciar perfil
           </span>
@@ -174,7 +174,7 @@ export function Layout({ children }: LayoutProps) {
 
         <nav
           aria-label="Navegación principal"
-          className="dock-glass fixed [bottom:calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-2xl border border-white/10 border-t-white/10 bg-zinc-900/60 px-1.5 py-2 backdrop-blur-xl sm:gap-1 sm:px-2 min-[720px]:hidden print:hidden"
+          className="dock-glass fixed [bottom:calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-2xl border border-black/10 border-t-black/10 bg-white/70 px-1.5 py-2 backdrop-blur-xl sm:gap-1 sm:px-2 dark:border-white/10 dark:border-t-white/10 dark:bg-zinc-900/60 min-[720px]:hidden print:hidden"
         >
           {navItems.map((item) => {
             const active = isCurrentPath(location, item.href);
@@ -186,7 +186,7 @@ export function Layout({ children }: LayoutProps) {
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-w-11 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   active
-                    ? 'bg-indigo-400/15 text-indigo-300'
+                    ? 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300'
                     : 'text-mut hover:bg-surf2 hover:text-foreground'
                 }`}
               >

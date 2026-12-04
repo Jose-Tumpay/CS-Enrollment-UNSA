@@ -48,28 +48,28 @@ export const CourseCard = memo(function CourseCard({
     approved: {
       surface: 'bg-emerald-500/10',
       border: 'border-emerald-500/30',
-      text: 'text-emerald-50',
+      text: 'text-emerald-900 dark:text-emerald-50',
     },
     available: {
       surface: 'bg-amber-500/10',
       border: 'border-amber-500/40',
-      text: 'text-amber-50',
+      text: 'text-amber-900 dark:text-amber-50',
       glow: 'shadow-[0_0_15px_rgba(245,158,11,0.15)]',
     },
     locked: {
       surface: 'bg-indigo-500/10',
       border: 'border-indigo-500/30 border-dashed',
-      text: 'text-indigo-100',
+      text: 'text-indigo-900 dark:text-indigo-100',
     },
     failed: {
       surface: 'bg-rose-500/10',
       border: 'border-rose-500/30',
-      text: 'text-rose-50',
+      text: 'text-rose-900 dark:text-rose-50',
     },
     elective: {
       surface: 'bg-cyan-500/10',
       border: 'border-cyan-500/30',
-      text: 'text-cyan-50',
+      text: 'text-cyan-900 dark:text-cyan-50',
     },
   };
   const statusStyle = isPhasedOut || course.status === 'failed'
@@ -92,7 +92,7 @@ export const CourseCard = memo(function CourseCard({
       onFocus={() => onHover?.(course.code)}
       onBlur={() => onHover?.(null)}
       className={`
-        relative z-10 w-full overflow-hidden rounded-2xl border bg-zinc-900/30 p-4 text-left backdrop-blur-md transition-all duration-200 group
+        relative z-10 w-full overflow-hidden rounded-2xl border bg-white/60 p-4 text-left backdrop-blur-md transition-all duration-200 group dark:bg-zinc-900/30
         ${statusStyle.border} ${statusStyle.text} ${statusStyle.glow ?? ''}
         ${isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg' : 'hover:shadow-md'}
         ${layout === 'list' ? '' : 'h-full min-h-[140px]'}
@@ -125,9 +125,9 @@ export const CourseCard = memo(function CourseCard({
 
       <div className={`flex justify-between items-start w-full ${layout === 'list' ? 'w-auto flex-1' : 'mb-2'}`}>
         <div className="font-mono text-xs opacity-70 font-semibold tracking-wider">{course.code}</div>
-        <div className="flex items-center gap-1.5 bg-background/50 backdrop-blur-sm px-2 py-0.5 rounded text-xs font-medium">
-          <StatusIcon className={`w-3 h-3 ${course.status === 'approved' ? 'text-emerald-400' : 'text-zinc-400'}`} />
-          <span className="text-zinc-400">{course.credits} cr</span>
+        <div className="flex items-center gap-1.5 rounded bg-white/60 px-2 py-0.5 text-xs font-medium backdrop-blur-sm dark:bg-zinc-950/50">
+          <StatusIcon className={`w-3 h-3 ${course.status === 'approved' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-400'}`} />
+          <span className="text-zinc-600 dark:text-zinc-400">{course.credits} cr</span>
         </div>
       </div>
 
@@ -170,12 +170,12 @@ export const CourseCard = memo(function CourseCard({
           </span>
         )}
         {isPhasedOut && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-rose-500/20 text-rose-400 border border-rose-500/20">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500/20">
             Descontinuado
           </span>
         )}
         {dimmed && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-400 border border-amber-500/20">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/20">
             En implementación
           </span>
         )}
@@ -185,7 +185,7 @@ export const CourseCard = memo(function CourseCard({
       </div>
 
       {/* Hover glow */}
-      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-tr from-white/0 via-white/10 to-transparent pointer-events-none transition-opacity duration-500" />
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-tr from-transparent via-black/5 to-transparent pointer-events-none transition-opacity duration-500 dark:via-white/10" />
       </div>
     </motion.button>
   );

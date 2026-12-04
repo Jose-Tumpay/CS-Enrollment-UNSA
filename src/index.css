@@ -73,6 +73,8 @@
 
 :root {
   color-scheme: light;
+  --nebula-blue-opacity: 0.045;
+  --nebula-cyan-opacity: 0.03;
   --board: #fafafa;
   --surf: #ffffff;
   --surf2: #f4f4f5;
@@ -130,6 +132,8 @@
 
 .dark {
   color-scheme: dark;
+  --nebula-blue-opacity: 0.12;
+  --nebula-cyan-opacity: 0.08;
   --board: #050505;
   --surf: #121214;
   --surf2: #1c1c1f;
@@ -184,8 +188,8 @@
   background-color: var(--board);
   background-image:
     radial-gradient(circle, color-mix(in srgb, var(--line) 62%, transparent) 0.75px, transparent 0.95px),
-    radial-gradient(ellipse 640px 520px at 0% 0%, rgb(59 130 246 / 0.12), transparent 72%),
-    radial-gradient(ellipse 620px 580px at 100% 100%, rgb(6 182 212 / 0.08), transparent 72%);
+    radial-gradient(ellipse 640px 520px at 0% 0%, rgb(59 130 246 / var(--nebula-blue-opacity)), transparent 72%),
+    radial-gradient(ellipse 620px 580px at 100% 100%, rgb(6 182 212 / var(--nebula-cyan-opacity)), transparent 72%);
   background-size: 22px 22px, auto, auto;
 }
 

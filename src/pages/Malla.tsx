@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useLayoutEffect, useRef } from "react";
+import { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import {
   useCurriculumEngine,
   is2025CourseNotYetActive,
@@ -78,6 +78,12 @@ export function Malla() {
   const cardElements = useRef(new Map<string, HTMLButtonElement>());
   const [prerequisiteWires, setPrerequisiteWires] = useState<PrerequisiteWire[]>([]);
   const [wireViewBox, setWireViewBox] = useState("0 0 1 1");
+
+  useEffect(() => {
+    const clearHoveredCourse = () => setHoveredCode(null);
+    window.addEventListener("blur", clearHoveredCourse);
+    return () => window.removeEventListener("blur", clearHoveredCourse);
+  }, []);
 
   const registerCard = useCallback((code: string, element: HTMLButtonElement | null) => {
     if (element) cardElements.current.set(code, element);
@@ -253,26 +259,26 @@ export function Malla() {
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-transparent">
       {/* Top Bar */}
-      <div className="z-10 m-4 shrink-0 space-y-3 rounded-2xl border border-white/10 bg-zinc-900/40 p-4 shadow-lg backdrop-blur-xl">
+      <div className="z-10 m-4 shrink-0 space-y-3 rounded-2xl border border-black/10 bg-white/60 p-4 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-zinc-900/40">
         <div className="flex flex-col items-start justify-between gap-3 xl:flex-row xl:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
               Malla Curricular
             </h1>
-            <p className="text-sm text-zinc-400">{viewLabel}</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">{viewLabel}</p>
           </div>
 
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end xl:w-auto">
             {/* View mode switcher */}
-            <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg border border-white/10 bg-zinc-950/50 p-1">
+            <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg border border-black/10 bg-white/50 p-1 dark:border-white/10 dark:bg-zinc-950/50">
               {VIEW_OPTIONS.map(({ value, label, icon: Icon }) => (
                 <button
                   key={value}
                   onClick={() => setViewMode(value)}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${
                     viewMode === value
-                      ? "bg-white/10 text-zinc-100 shadow-sm"
-                      : "text-zinc-400 hover:text-zinc-100"
+                      ? "bg-black/5 text-zinc-900 shadow-sm dark:bg-white/10 dark:text-zinc-100"
+                      : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -287,8 +293,8 @@ export function Malla() {
               onClick={() => setShowAllWires((visible) => !visible)}
               className={`inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
                 showAllWires
-                  ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-200"
-                  : "border-white/10 bg-zinc-950/50 text-zinc-400 hover:text-zinc-100"
+                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-800 dark:text-cyan-200"
+                  : "border-black/10 bg-white/50 text-zinc-600 hover:text-zinc-900 dark:border-white/10 dark:bg-zinc-950/50 dark:text-zinc-400 dark:hover:text-zinc-100"
               }`}
             >
               <GitBranch className="h-3.5 w-3.5" />
@@ -296,7 +302,7 @@ export function Malla() {
             </button>
 
             {viewMode === "plan2025" && (
-              <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-400">
+              <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-800 dark:text-amber-400">
                 ⚠ Años 3–5: aún sin cohorte 2025 (en implementación)
               </span>
             )}
@@ -305,13 +311,13 @@ export function Malla() {
 
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
           <div className="relative w-full max-w-md flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
             <input
               type="text"
               placeholder="Buscar curso por nombre o código..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-zinc-950/50 py-2 pl-9 pr-4 text-sm text-zinc-300 outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-cyan-500/50"
+              className="w-full rounded-lg border border-black/10 bg-white/50 py-2 pl-9 pr-4 text-sm text-zinc-800 outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-cyan-500/50 dark:border-white/10 dark:bg-zinc-950/50 dark:text-zinc-300"
             />
           </div>
 
@@ -321,7 +327,7 @@ export function Malla() {
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               aria-label="Filtrar cursos por estado"
-              className="rounded-lg border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-300 outline-none focus:ring-2 focus:ring-cyan-500/50"
+              className="rounded-lg border border-black/10 bg-white/50 px-3 py-2 text-xs text-zinc-800 outline-none focus:ring-2 focus:ring-cyan-500/50 dark:border-white/10 dark:bg-zinc-950/50 dark:text-zinc-300"
             >
               <option value="ALL">Todos los estados</option>
               <option value="approved">Aprobados</option>
@@ -335,7 +341,7 @@ export function Malla() {
               value={filterComponent}
               onChange={(e) => setFilterComponent(e.target.value)}
               aria-label="Filtrar cursos por área"
-              className="max-w-full rounded-lg border border-white/10 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-300 outline-none focus:ring-2 focus:ring-cyan-500/50"
+              className="max-w-full rounded-lg border border-black/10 bg-white/50 px-3 py-2 text-xs text-zinc-800 outline-none focus:ring-2 focus:ring-cyan-500/50 dark:border-white/10 dark:bg-zinc-950/50 dark:text-zinc-300"
             >
               <option value="ALL">Todas las áreas</option>
               <option value="D">Capacidades de Aprendizaje (D)</option>
@@ -345,10 +351,10 @@ export function Malla() {
             </select>
           </div>
 
-          <div className="flex w-fit shrink-0 rounded-lg border border-white/10 bg-zinc-950/50 p-1 lg:ml-auto">
+          <div className="flex w-fit shrink-0 rounded-lg border border-black/10 bg-white/50 p-1 lg:ml-auto dark:border-white/10 dark:bg-zinc-950/50">
             <button
               onClick={() => setLayout("horizontal")}
-              className={`rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${layout === "horizontal" ? "bg-white/10 text-zinc-100 shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
+              className={`rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${layout === "horizontal" ? "bg-black/5 text-zinc-900 shadow-sm dark:bg-white/10 dark:text-zinc-100" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"}`}
               title="Vista en Columnas"
               aria-label="Vista en columnas"
               aria-pressed={layout === "horizontal"}
@@ -357,7 +363,7 @@ export function Malla() {
             </button>
             <button
               onClick={() => setLayout("vertical")}
-              className={`rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${layout === "vertical" ? "bg-white/10 text-zinc-100 shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
+              className={`rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50 ${layout === "vertical" ? "bg-black/5 text-zinc-900 shadow-sm dark:bg-white/10 dark:text-zinc-100" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"}`}
               title="Vista en Lista"
               aria-label="Vista en lista"
               aria-pressed={layout === "vertical"}
@@ -383,18 +389,18 @@ export function Malla() {
           doubleClick={{ disabled: true }}
         >
           <>
-              <div className="absolute right-6 top-6 z-20 flex items-center gap-1 rounded-xl border border-white/10 bg-zinc-950/80 p-1.5 shadow-lg backdrop-blur-md">
-                <button onClick={() => transformRef.current?.zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+              <div className="absolute right-6 top-6 z-20 flex items-center gap-1 rounded-xl border border-black/10 bg-white/80 p-1.5 shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/80">
+                <button onClick={() => transformRef.current?.zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
                   <ZoomOut className="h-4 w-4" />
                 </button>
-                <button onClick={() => transformRef.current?.resetTransform()} aria-label="Centrar malla" title="Centrar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                <button onClick={() => transformRef.current?.resetTransform()} aria-label="Centrar malla" title="Centrar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
                   <Maximize className="h-4 w-4" />
                 </button>
-                <button onClick={() => transformRef.current?.zoomIn()} aria-label="Acercar malla" title="Acercar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                <button onClick={() => transformRef.current?.zoomIn()} aria-label="Acercar malla" title="Acercar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
                   <ZoomIn className="h-4 w-4" />
                 </button>
               </div>
-              <p className="pointer-events-none absolute bottom-6 left-6 z-20 rounded-lg border border-white/10 bg-zinc-950/75 px-3 py-1.5 text-xs text-zinc-400 backdrop-blur-md">
+              <p className="pointer-events-none absolute bottom-6 left-6 z-20 rounded-lg border border-black/10 bg-white/80 px-3 py-1.5 text-xs text-zinc-600 backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/75 dark:text-zinc-400">
                 Arrastra para moverte · rueda para acercar
               </p>
               <TransformComponent
@@ -404,7 +410,7 @@ export function Malla() {
                 contentStyle={{ minHeight: "100%" }}
               >
         {layout === "horizontal" ? (
-          <div ref={boardRef} className="relative flex gap-10 min-w-max pb-10">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex gap-10 min-w-max pb-10">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -515,7 +521,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div ref={boardRef} className="relative max-w-4xl mx-auto space-y-8 pb-10">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative max-w-4xl mx-auto space-y-8 pb-10">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
