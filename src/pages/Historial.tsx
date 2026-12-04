@@ -6,8 +6,10 @@ import {
   Check,
   ChevronDown,
   Clock3,
+  Pencil,
   Plus,
   Search,
+  Trash2,
   X,
 } from "lucide-react";
 import { useStudentStore } from "../hooks/useStudentStore";
@@ -37,6 +39,7 @@ export function Historial() {
   const [targetSemester, setTargetSemester] = useState<EnrollmentTarget["semester"]>(1);
   const [search, setSearch] = useState("");
   const [draftStatuses, setDraftStatuses] = useState<Record<string, AttemptStatus>>({});
+  const [editingTarget, setEditingTarget] = useState<EnrollmentTarget | null>(null);
 
   const courseCatalog = useMemo(() => {
     if (!engine) return [];
@@ -99,7 +102,33 @@ export function Historial() {
     setTargetSemester(1);
     setSearch("");
     setDraftStatuses({});
+    setEditingTarget(null);
     setIsFormOpen(true);
+  };
+
+  const editSemester = (target: EnrollmentTarget, attempts: CourseAttempt[]) => {
+    setTargetYear(target.year);
+    setTargetSemester(target.semester);
+    setSearch("");
+    setDraftStatuses(
+      Object.fromEntries(attempts.map(({ code, status }) => [code, status])),
+    );
+    setEditingTarget(target);
+    setIsFormOpen(true);
+  };
+
+  const deleteSemester = (target: EnrollmentTarget) => {
+    if (!window.confirm(`¿Eliminar el historial de ${target.year} - ${semesterLabel(target.semester)}?`)) return;
+    saveProfile({
+      ...profile,
+      courseHistory: profile.courseHistory.filter(
+        (attempt) =>
+          !(
+            attempt.enrollmentTarget.year === target.year &&
+            attempt.enrollmentTarget.semester === target.semester
+          ),
+      ),
+    });
   };
 
   const toggleCourse = (code: string) => {
@@ -119,7 +148,7 @@ export function Historial() {
 
   const handleSaveSemester = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (Object.keys(draftStatuses).length === 0) return;
+    if (Object.keys(draftStatuses).length === 0 && !editingTarget) return;
 
     const enrollmentTarget: EnrollmentTarget = {
       year: targetYear,
@@ -130,16 +159,19 @@ export function Historial() {
       ([code, status]) => ({ code, status, enrollmentTarget }),
     );
 
-    // Replace any prior entry for the same course and semester, while retaining
-    // attempts from other periods and all unrelated history.
-    const courseHistory = profile.courseHistory.filter(
-      (attempt) =>
-        !(
-          selectedCodes.has(attempt.code) &&
-          attempt.enrollmentTarget.year === enrollmentTarget.year &&
-          attempt.enrollmentTarget.semester === enrollmentTarget.semester
-        ),
-    );
+    // Editing replaces the original period; adding only replaces duplicate courses in the target period.
+    const courseHistory = profile.courseHistory.filter((attempt) => {
+      const inTarget =
+        attempt.enrollmentTarget.year === enrollmentTarget.year &&
+        attempt.enrollmentTarget.semester === enrollmentTarget.semester;
+      const inEdited =
+        editingTarget !== null &&
+        attempt.enrollmentTarget.year === editingTarget.year &&
+        attempt.enrollmentTarget.semester === editingTarget.semester;
+      return editingTarget
+        ? !inEdited && !(inTarget && selectedCodes.has(attempt.code))
+        : !(inTarget && selectedCodes.has(attempt.code));
+    });
 
     saveProfile({ ...profile, courseHistory: [...courseHistory, ...attempts] });
     setIsFormOpen(false);
@@ -206,6 +238,24 @@ export function Historial() {
                 </span>
                 <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
               </summary>
+              <div className="flex justify-end gap-2 border-t border-border px-3 py-2 sm:px-4">
+                <button
+                  type="button"
+                  onClick={() => editSemester(target, attempts)}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  aria-label={`Editar ${target.year} ${semesterLabel(target.semester)}`}
+                >
+                  <Pencil className="h-4 w-4" /> Editar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteSemester(target)}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                  aria-label={`Eliminar ${target.year} ${semesterLabel(target.semester)}`}
+                >
+                  <Trash2 className="h-4 w-4" /> Eliminar
+                </button>
+              </div>
               <div className="space-y-2 border-t border-border p-3 sm:p-4">
                 {attempts.map((attempt, attemptIndex) => {
                   const course = courseCatalog.find((item) => item.code === attempt.code);
@@ -270,7 +320,7 @@ export function Historial() {
             >
               <div className="flex items-start justify-between gap-4 border-b border-border p-4 sm:p-5">
                 <div>
-                  <h2 className="text-xl font-bold">Añadir semestre al historial</h2>
+                  <h2 className="text-xl font-bold">{editingTarget ? "Editar semestre del historial" : "Añadir semestre al historial"}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Elige el periodo y registra el resultado de cada curso.
                   </p>
@@ -386,10 +436,10 @@ export function Historial() {
                   </button>
                   <button
                     type="submit"
-                    disabled={Object.keys(draftStatuses).length === 0}
+                    disabled={Object.keys(draftStatuses).length === 0 && !editingTarget}
                     className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                   >
-                    Guardar periodo
+                    {editingTarget ? "Guardar cambios" : "Guardar periodo"}
                   </button>
                 </div>
               </div>

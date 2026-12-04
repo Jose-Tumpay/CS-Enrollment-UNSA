@@ -34,6 +34,9 @@ Una aplicación web que ayuda a los estudiantes a planificar su matrícula consi
 
 - **Malla interactiva** — visualiza tu avance por año y semestre, con estados por curso (aprobado, disponible, bloqueado, retirado, sin equivalencia)
 - **Simulador de matrícula** — selecciona cursos y verifica créditos, prerrequisitos y restricciones antes de matricularte
+- **Modo Recovery (Semestre C)** — planifica hasta 2 cursos y 12 créditos entre cursos previamente intentados sin laboratorio
+- **Historial semestral** — registra cursos aprobados o desaprobados por periodo, edita sus resultados y elimina semestres registrados
+- **Copia de seguridad** — exporta e importa tu perfil como JSON desde el Dashboard
 - **Soporte para transición curricular** — si eres del Sílabo 2017 y un curso ya no se oferta, la app muestra automáticamente su equivalente del Sílabo 2025
 - **Cursos sin equivalencia** — identifica los cursos retirados que no tienen equivalente oficial y te informa sobre las alternativas
 - **Progreso académico** — estadísticas de avance por año, semestre y créditos
@@ -74,6 +77,7 @@ src/
 ├── pages/
 │   ├── Malla.tsx             # Vista de la malla curricular
 │   ├── Simulador.tsx         # Simulador de matrícula
+│   ├── Historial.tsx         # Registro editable de resultados por semestre
 │   ├── Progreso.tsx          # Estadísticas de avance
 │   ├── Dashboard.tsx         # Página principal
 │   ├── Ayuda.tsx             # Guía de uso y preguntas frecuentes

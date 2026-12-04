@@ -7,7 +7,7 @@
 - Los datos de planes, equivalencias y reglas se encuentran en `src/data/` y `src/config/academicRules.ts`.
 
 ## Estado actual
-Los cambios de los pasos 1–3 y las funciones de historial y copia de seguridad están implementados. El último commit es `4d0f200` (`feat: add recovery simulator and profile backup`); el commit anterior es `d611324` (tipos, reglas del Semestre C y contexto V4).
+La aplicación incluye la transición curricular 2017/2025, simulación regular y Recovery, historial semestral y copia de seguridad del perfil. El historial permite registrar, editar y eliminar periodos; los cambios se guardan en `student_profile_v4` mediante el contexto existente.
 
 1. **Tipos — `src/types/index.ts`**
    - `SimulationMode`: `"regular" | "recovery"`.
@@ -26,18 +26,13 @@ Los cambios de los pasos 1–3 y las funciones de historial y copia de seguridad
    - Mantiene el cálculo de progreso, equivalencias y recomendaciones existente.
 5. **Interfaz**
    - `src/pages/Simulador.tsx`: selector Regular A/B y Semestre C; límites, contador y advertencias dinámicos.
+   - `src/pages/Historial.tsx`: registro de aprobados/desaprobados por periodo, edición de cursos y eliminación de semestres.
    - `src/pages/Malla.tsx`: "Mi Malla" usa la lista unificada `engine.courses` y permite marcar cursos desaprobados.
    - `src/components/CourseDetailPanel.tsx` y `src/components/CourseCard.tsx`: muestran y permiten registrar estado desaprobado.
    - `src/pages/Dashboard.tsx`: botones para exportar e importar perfiles JSON.
 
-## Verificación realizada
-- `npm run build` finalizó correctamente. Vite muestra una advertencia no bloqueante sobre un bundle minificado mayor a 500 kB.
-- Se verificó manualmente que un curso desaprobado sin laboratorio aparece como candidato del Semestre C.
-- Se verificó exportación y una importación JSON válida.
-- Durante la prueba del límite recovery, 3 cursos seleccionados mostraron 3/2 y la advertencia. La selección temporal fue limpiada.
-
 ## Próximos pasos sugeridos
-1. Actualizar `README.md` para documentar Semestre C, cursos desaprobados y copia de seguridad JSON.
+1. Ejecutar `npm run build` después de los cambios para validar TypeScript.
 2. Probar casos borde de prerrequisitos: un curso jalado debe permanecer pendiente hasta registrarse como aprobado; revisar qué cursos desbloquea la simulación y cómo se refleja en el resumen.
 3. Opcional: reducir el tamaño inicial mediante carga diferida de páginas (`lazy loading`).
 4. Revisar visualmente los colores y accesibilidad de los estados `failed` y `recovery`.
