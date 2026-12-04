@@ -83,7 +83,7 @@ export const CourseCard = memo(function CourseCard({
       ref={setCardRef}
       layout
       initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: deemphasized ? 0.2 : dimmed ? 0.45 : 1, scale: 1 }}
+      animate={{ opacity: deemphasized ? 0.1 : dimmed ? 0.45 : 1, scale: 1 }}
       whileHover={{ y: -2, scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       onClick={() => onClick(course)}

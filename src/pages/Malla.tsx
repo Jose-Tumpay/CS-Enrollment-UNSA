@@ -8,7 +8,11 @@ import { CourseCard } from "../components/CourseCard";
 import { CourseDetailPanel } from "../components/CourseDetailPanel";
 import { CourseWithStatus } from "../types";
 import { motion, AnimatePresence } from "framer-motion";
-import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+import {
+  TransformComponent,
+  TransformWrapper,
+  type ReactZoomPanPinchRef,
+} from "react-zoom-pan-pinch";
 import {
   Search,
   LayoutGrid,
@@ -20,6 +24,7 @@ import {
   ZoomIn,
   ZoomOut,
   Maximize,
+  GitBranch,
 } from "lucide-react";
 
 type ViewMode = "student" | "plan2017" | "plan2025";
@@ -67,7 +72,9 @@ export function Malla() {
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [showAllWires, setShowAllWires] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
+  const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const cardElements = useRef(new Map<string, HTMLButtonElement>());
   const [prerequisiteWires, setPrerequisiteWires] = useState<PrerequisiteWire[]>([]);
   const [wireViewBox, setWireViewBox] = useState("0 0 1 1");
@@ -109,19 +116,49 @@ export function Malla() {
   }, [sourceCourses, search, filterComponent, filterStatus]);
 
   const focusedCode = hoveredCode ?? selectedCode;
-  const connectedCodes = useMemo(() => {
-    const connected = new Set<string>();
-    if (!focusedCode) return connected;
-    connected.add(focusedCode);
-    for (const course of filteredCourses) {
-      if (course.code === focusedCode) {
-        course.prerequisites.forEach((code) => connected.add(code));
-      } else if (course.prerequisites.includes(focusedCode)) {
-        connected.add(course.code);
+  const getFullDependencyFlow = useCallback((courseCode: string) => {
+    const courseByCode = new Map(sourceCourses.map((course) => [course.code, course]));
+    const dependentsByCode = new Map<string, string[]>();
+    for (const course of sourceCourses) {
+      for (const prerequisiteCode of course.prerequisites) {
+        const dependents = dependentsByCode.get(prerequisiteCode) ?? [];
+        dependents.push(course.code);
+        dependentsByCode.set(prerequisiteCode, dependents);
       }
     }
-    return connected;
-  }, [focusedCode, filteredCourses]);
+
+    const ancestors = new Set<string>();
+    const descendants = new Set<string>();
+    const visitAncestors = (code: string) => {
+      for (const prerequisiteCode of courseByCode.get(code)?.prerequisites ?? []) {
+        if (ancestors.has(prerequisiteCode) || prerequisiteCode === courseCode) continue;
+        ancestors.add(prerequisiteCode);
+        visitAncestors(prerequisiteCode);
+      }
+    };
+    const visitDescendants = (code: string) => {
+      for (const dependentCode of dependentsByCode.get(code) ?? []) {
+        if (descendants.has(dependentCode) || dependentCode === courseCode) continue;
+        descendants.add(dependentCode);
+        visitDescendants(dependentCode);
+      }
+    };
+
+    visitAncestors(courseCode);
+    visitDescendants(courseCode);
+    return { ancestors, descendants };
+  }, [sourceCourses]);
+  const dependencyFlow = useMemo(
+    () => focusedCode
+      ? getFullDependencyFlow(focusedCode)
+      : { ancestors: new Set<string>(), descendants: new Set<string>() },
+    [focusedCode, getFullDependencyFlow],
+  );
+  const routeCodes = useMemo(() => {
+    const codes = new Set([...dependencyFlow.ancestors, ...dependencyFlow.descendants]);
+    if (focusedCode) codes.add(focusedCode);
+    return codes;
+  }, [dependencyFlow, focusedCode]);
 
   const refreshPrerequisiteWires = useCallback(() => {
     const board = boardRef.current;
@@ -303,9 +340,23 @@ export function Malla() {
             <option value="G">Estudios de Especialidad (G)</option>
           </select>
 
+          <button
+            type="button"
+            aria-pressed={showAllWires}
+            onClick={() => setShowAllWires((visible) => !visible)}
+            className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+              showAllWires
+                ? "border-cyan-400/40 bg-cyan-400/15 text-cyan-200"
+                : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            {showAllWires ? "Ocultar hilos" : "Ver todos los hilos"}
+          </button>
+
           {/* 2025 plan notice */}
           {viewMode === "plan2025" && (
-            <span className="ml-auto text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2.5 py-1 rounded-full font-medium">
+            <span className="text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2.5 py-1 rounded-full font-medium">
               ⚠ Años 3–5: aún sin cohorte 2025 (en implementación)
             </span>
           )}
@@ -315,24 +366,25 @@ export function Malla() {
       {/* Grid Content */}
       <div className="relative flex-1 min-h-0 overflow-hidden bg-transparent p-4 md:p-6">
         <TransformWrapper
+          ref={transformRef}
           initialScale={0.9}
           minScale={0.4}
           maxScale={1.6}
           centerOnInit
-          wheel={{ step: 0.05 }}
+          smooth
+          wheel={{ step: 0.1 }}
           panning={{ velocityDisabled: true }}
           doubleClick={{ disabled: true }}
         >
-          {({ zoomIn, zoomOut, resetTransform }) => (
-            <>
+          <>
               <div className="absolute right-6 top-6 z-20 flex items-center gap-1 rounded-xl border border-white/10 bg-zinc-950/80 p-1.5 shadow-lg backdrop-blur-md">
-                <button onClick={() => zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                <button onClick={() => transformRef.current?.zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
                   <ZoomOut className="h-4 w-4" />
                 </button>
-                <button onClick={() => resetTransform()} aria-label="Centrar malla" title="Centrar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                <button onClick={() => transformRef.current?.resetTransform()} aria-label="Centrar malla" title="Centrar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
                   <Maximize className="h-4 w-4" />
                 </button>
-                <button onClick={() => zoomIn()} aria-label="Acercar malla" title="Acercar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                <button onClick={() => transformRef.current?.zoomIn()} aria-label="Acercar malla" title="Acercar" className="rounded-lg p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white">
                   <ZoomIn className="h-4 w-4" />
                 </button>
               </div>
@@ -356,16 +408,29 @@ export function Malla() {
               {prerequisiteWires.map((wire) => {
                 const incoming = focusedCode === wire.targetCode;
                 const outgoing = focusedCode === wire.sourceCode;
-                const related = incoming || outgoing;
+                const ancestorPath =
+                  dependencyFlow.ancestors.has(wire.sourceCode) &&
+                  dependencyFlow.ancestors.has(wire.targetCode);
+                const descendantPath =
+                  dependencyFlow.descendants.has(wire.sourceCode) &&
+                  dependencyFlow.descendants.has(wire.targetCode);
+                const ancestorLink = ancestorPath || (incoming && dependencyFlow.ancestors.has(wire.sourceCode));
+                const descendantLink = descendantPath || (outgoing && dependencyFlow.descendants.has(wire.targetCode));
+                const related = incoming || outgoing || ancestorPath || descendantPath;
                 const availableTransition =
                   wire.sourceStatus === "approved" && wire.targetStatus === "available";
-                const stroke = incoming
+                const stroke = ancestorLink
                   ? "#f59e0b"
-                  : outgoing
-                    ? "#10b981"
-                    : availableTransition
+                  : descendantLink
+                    ? "#39ff88"
+                    : incoming
                       ? "#f59e0b"
-                      : "#3f3f46";
+                      : outgoing
+                        ? "#39ff88"
+                        : availableTransition
+                          ? "#f59e0b"
+                          : "#3f3f46";
+                const baseOpacity = showAllWires ? 0.3 : availableTransition ? 0.85 : 0;
 
                 return (
                   <motion.path
@@ -378,7 +443,13 @@ export function Malla() {
                     initial={{ pathLength: 0 }}
                     animate={{
                       pathLength: 1,
-                      opacity: focusedCode ? (related ? 1 : 0.04) : availableTransition ? 0.85 : 0.5,
+                      opacity: focusedCode
+                        ? related
+                          ? 1
+                          : showAllWires
+                            ? 0.3
+                            : 0.1
+                        : baseOpacity,
                     }}
                     transition={{ pathLength: { duration: 0.55, ease: "easeInOut" }, opacity: { duration: 0.2 } }}
                   />
@@ -417,7 +488,7 @@ export function Malla() {
                           setDetailOpen(true);
                         }}
                         onHover={setHoveredCode}
-                        deemphasized={!!focusedCode && !connectedCodes.has(course.code)}
+                        deemphasized={!!focusedCode && !routeCodes.has(course.code)}
                         isSelected={selectedCode === course.code}
                         isBottleneck={engine.bottleneckCourses.some(
                           (bc) => bc.code === course.code,
@@ -467,7 +538,7 @@ export function Malla() {
                             setDetailOpen(true);
                           }}
                           onHover={setHoveredCode}
-                          deemphasized={!!focusedCode && !connectedCodes.has(course.code)}
+                          deemphasized={!!focusedCode && !routeCodes.has(course.code)}
                           isSelected={selectedCode === course.code}
                           isBottleneck={engine.bottleneckCourses.some(
                             (bc) => bc.code === course.code,
@@ -490,8 +561,7 @@ export function Malla() {
           </div>
         )}
               </TransformComponent>
-            </>
-          )}
+          </>
         </TransformWrapper>
       </div>
 
