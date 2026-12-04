@@ -398,10 +398,10 @@ export function Malla() {
           initialScale={0.9}
           minScale={0.4}
           maxScale={1.6}
-          centerOnInit={false}
+          centerOnInit={true}
           centerZoomedOut={false}
-          initialPositionX={120}
-          initialPositionY={150}
+          initialPositionX={0}
+          initialPositionY={0}
           limitToBounds={true}
           smooth={false}
           wheel={{ step: 0.05, smoothStep: 0.002 }}
@@ -416,7 +416,7 @@ export function Malla() {
             contentStyle={{ minHeight: "100%" }}
           >
         {layout === "horizontal" ? (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 p-0">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 pt-32 pl-28 pr-32 pb-32">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -531,7 +531,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 p-0">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 pt-32 pl-28 pr-32 pb-32">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
