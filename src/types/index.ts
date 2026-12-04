@@ -71,6 +71,7 @@ export interface CourseWithStatus extends Course {
   replacedBy?: string;
   isRetiredForPeriod?: boolean;
   requiresReopening?: boolean;
+  requiresAdminAction?: boolean;
   isRescheduled?: boolean;
   rescheduledReason?: string;
 

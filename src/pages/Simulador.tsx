@@ -610,6 +610,20 @@ export function Simulador() {
                 </motion.div>
               )}
             </AnimatePresence>
+            <AnimatePresence>
+              {selectedCourses.some((course) => course.requiresAdminAction) && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="mt-3 flex items-start gap-2 rounded-lg border border-orange-500/25 bg-orange-500/10 p-3 text-sm font-medium text-orange-700 dark:text-orange-400"
+                  role="status"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>Este curso no tiene equivalente y requiere autorización manual de la Dirección de Escuela.</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Actions */}
             <div className="space-y-3 mt-5">
@@ -786,6 +800,11 @@ function CourseCardList({
                     {course.isRescheduled && (
                       <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                         Reprogramado
+                      </span>
+                    )}
+                    {course.requiresAdminAction && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-500/20">
+                        Requiere trámite en Escuela
                       </span>
                     )}
                     {is2025Equiv && (

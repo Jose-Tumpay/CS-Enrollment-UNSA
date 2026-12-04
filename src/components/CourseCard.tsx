@@ -116,6 +116,11 @@ export const CourseCard = memo(function CourseCard({
             Requiere Reapertura
           </span>
         )}
+        {course.requiresAdminAction && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-orange-500/15 text-orange-700 dark:text-orange-400 border border-orange-500/25">
+            Requiere trámite en Escuela
+          </span>
+        )}
         {course.isInjectedEquivalent && (
           <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
             Equivalente Plan 2017

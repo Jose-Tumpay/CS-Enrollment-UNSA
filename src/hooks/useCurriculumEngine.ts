@@ -197,12 +197,20 @@ export function useCurriculumEngine() {
     const simulatedSet = new Set(profile.simulatedCourses);
     const requestedReopenings = new Set(profile.requestedReopenings ?? []);
 
-    const kept2017: Course[] = [];
+    const kept2017: (Course & { requiresAdminAction?: boolean })[] = [];
     for (const c of courses2017) {
       const isApproved = effectiveApproved.has(c.code);
       const isFailed = strictlyFailed.has(c.code);
       const isRetired = is2017CourseRetiredForYear(c, enrollYear);
-      if (!isRetired || isApproved || isFailed || isRecoveryMode) {
+      const requiresAdminAction =
+        isRetired &&
+        !isApproved &&
+        !hasPlan2025Replacement.has(c.code);
+      if (!isRetired || isApproved || isFailed || isRecoveryMode || requiresAdminAction) {
+        if (requiresAdminAction) {
+          kept2017.push({ ...c, requiresAdminAction });
+          continue;
+        }
         kept2017.push(c);
       }
     }
@@ -219,7 +227,7 @@ export function useCurriculumEngine() {
             ...kept2017,
             ...kept2025.filter((c) => {
               const covers = equiv2025to2017.get(c.code);
-              return covers?.some((c17) => strictlyFailed.has(c17)) ?? false;
+              return covers?.some((c17) => !effectiveApproved.has(c17)) ?? false;
             }),
           ]
         : kept2025;
@@ -277,6 +285,9 @@ export function useCurriculumEngine() {
 
         if (course.status === "approved") {
           return { ...courseWithPeriod, availableForEnrollment: false };
+        }
+        if (course.requiresAdminAction && !isRecoveryMode) {
+          return { ...courseWithPeriod, availableForEnrollment: true };
         }
         if (courseIsLocked(course, effectiveApproved)) {
           return { ...courseWithPeriod, availableForEnrollment: false };
