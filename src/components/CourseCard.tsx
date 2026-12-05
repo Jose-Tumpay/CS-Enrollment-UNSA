@@ -46,28 +46,28 @@ export const CourseCard = memo(function CourseCard({
   const isPhasedOut = !!(course.isRetiredForPeriod && course.status !== 'approved');
   const statusStyles: Record<string, { surface: string; border: string; text: string; glow?: string }> = {
     approved: {
-      surface: 'bg-emerald-500/10',
+      surface: 'bg-emerald-900/55',
       border: 'border-emerald-500/30',
       text: 'text-emerald-900 dark:text-emerald-50',
     },
     available: {
-      surface: 'bg-amber-500/10',
-      border: 'border-amber-500/40',
+      surface: 'bg-amber-900/50',
+      border: 'border-amber-500/30',
       text: 'text-amber-900 dark:text-amber-50',
       glow: 'shadow-[0_0_15px_rgba(245,158,11,0.15)]',
     },
     locked: {
-      surface: 'bg-indigo-500/10',
+      surface: 'bg-indigo-900/45',
       border: 'border-indigo-500/30 border-dashed',
       text: 'text-indigo-900 dark:text-indigo-100',
     },
     failed: {
-      surface: 'bg-rose-500/10',
+      surface: 'bg-rose-900/45',
       border: 'border-rose-500/30',
       text: 'text-rose-900 dark:text-rose-50',
     },
     elective: {
-      surface: 'bg-cyan-500/10',
+      surface: 'bg-cyan-900/45',
       border: 'border-cyan-500/30',
       text: 'text-cyan-900 dark:text-cyan-50',
     },
@@ -92,14 +92,14 @@ export const CourseCard = memo(function CourseCard({
       onFocus={() => onHover(course.code)}
       onBlur={() => onHover(null)}
       className={`
-        relative z-10 w-full overflow-hidden rounded-2xl border bg-white/60 p-4 text-left backdrop-blur-md transition-all duration-200 group dark:bg-zinc-900/30
-        ${statusStyle.border} ${statusStyle.text} ${statusStyle.glow ?? ''}
-        ${isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg' : 'hover:shadow-md'}
+        relative z-10 w-full overflow-hidden rounded-2xl border p-4 text-left backdrop-blur-md transition-all duration-300 group
+        ${statusStyle.surface} ${statusStyle.border} ${statusStyle.text} ${statusStyle.glow ?? ''}
+        hover:shadow-[0_0_20px_rgba(16,185,129,0.15)] hover:border-emerald-500/50
+        ${isSelected ? 'border-primary/70 shadow-lg' : ''}
         ${layout === 'list' ? '' : 'h-full min-h-[140px]'}
         ${dimmed ? 'cursor-default' : ''}
       `}
     >
-      <div aria-hidden="true" className={`pointer-events-none absolute inset-0 z-0 ${statusStyle.surface}`} />
       <div className={`relative z-10 flex w-full ${layout === 'list' ? 'items-center gap-4' : 'h-full min-h-[140px] flex-col'}`}>
       {/* Bottleneck Indicator */}
       {isBottleneck && course.status !== 'approved' && (
@@ -165,7 +165,7 @@ export const CourseCard = memo(function CourseCard({
           </span>
         )}
         {course.replacedBy && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+          <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-blue-500/10 text-blue-300 border border-blue-500/20">
             Equivalente: {course.replacedBy}
           </span>
         )}
@@ -179,14 +179,14 @@ export const CourseCard = memo(function CourseCard({
             En implementación
           </span>
         )}
-        <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-background/40 border border-current/10 font-mono">
+        <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-white/5 text-zinc-300 border border-white/10 font-mono">
           Comp: {course.component}
         </span>
       </div>
 
-      {/* Hover glow */}
-      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-tr from-transparent via-black/5 to-transparent pointer-events-none transition-opacity duration-500 dark:via-white/10" />
       </div>
+      {/* Hover reflection spans the complete rounded card surface. */}
+      <div className="pointer-events-none absolute inset-0 z-20 rounded-2xl bg-gradient-to-tr from-transparent via-white/10 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
     </motion.button>
   );
 });

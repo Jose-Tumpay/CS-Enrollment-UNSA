@@ -414,7 +414,7 @@ export function Malla() {
             contentStyle={{ minHeight: "100%", transformOrigin: "top left" }}
           >
         {layout === "horizontal" ? (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 p-8">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-[45px] p-8">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -445,9 +445,9 @@ export function Malla() {
                         ? "#39ff88"
                         : availableTransition
                           ? "#f59e0b"
-                          : "#3f3f46";
+                          : "#71717a";
                 const baseOpacity = showAllWires
-                  ? 0.3
+                  ? 0.8
                   : focusedCode && availableTransition
                     ? 0.85
                     : 0;
@@ -458,7 +458,7 @@ export function Malla() {
                     d={wire.path}
                     fill="none"
                     stroke={stroke}
-                    strokeWidth={related ? 3.25 : availableTransition ? 2 : 1.5}
+                    strokeWidth={related ? 3.25 : showAllWires ? 2.25 : availableTransition ? 2 : 1.5}
                     strokeLinecap="round"
                     initial={{ pathLength: 0 }}
                     animate={{
@@ -466,9 +466,7 @@ export function Malla() {
                       opacity: focusedCode
                         ? related
                           ? 1
-                          : showAllWires
-                            ? 0.3
-                            : 0.1
+                          : 0
                         : baseOpacity,
                     }}
                     transition={{ pathLength: { duration: 0.55, ease: "easeInOut" }, opacity: { duration: 0.2 } }}
