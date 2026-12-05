@@ -375,7 +375,7 @@ export function Malla() {
       </div>
 
       {/* Grid Content */}
-      <div className="absolute inset-0 z-0 overflow-hidden bg-transparent">
+      <div className="absolute top-[150px] left-[88px] right-0 bottom-0 z-0 overflow-hidden bg-transparent">
         <div className="pointer-events-none absolute bottom-4 right-4 z-50 flex flex-col items-end gap-2 max-[767px]:bottom-[calc(5.5rem+env(safe-area-inset-bottom))]">
           <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-black/10 bg-white/90 p-1.5 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/80">
             <button onClick={() => transformRef.current?.zoomOut()} aria-label="Alejar malla" title="Alejar" className="rounded-lg p-2 text-zinc-700 transition hover:bg-black/5 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white">
@@ -395,13 +395,11 @@ export function Malla() {
 
         <TransformWrapper
           ref={transformRef}
-          initialScale={0.9}
+          initialScale={0.75}
           minScale={0.4}
-          maxScale={1.6}
+          maxScale={1.5}
           centerOnInit={false}
           centerZoomedOut={false}
-          initialPositionX={120}
-          initialPositionY={200}
           limitToBounds={true}
           smooth={false}
           wheel={{ step: 0.05 }}
@@ -411,12 +409,12 @@ export function Malla() {
         >
           <TransformComponent
             wrapperClass="react-transform-wrapper !h-full !w-full !cursor-grab active:!cursor-grabbing"
-            wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden" }}
+            wrapperStyle={{ width: "100%", height: "100%", overflow: "hidden", alignItems: "flex-start", justifyContent: "flex-start" }}
             contentClass={`react-transform-component ${layout === "horizontal" ? "!w-max" : "!w-full"}`}
-            contentStyle={{ minHeight: "100%" }}
+            contentStyle={{ minHeight: "100%", transformOrigin: "top left" }}
           >
         {layout === "horizontal" ? (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 p-0">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative flex min-w-max gap-10 p-8">
             <svg
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none z-0 w-full h-full overflow-visible"
@@ -531,7 +529,7 @@ export function Malla() {
             })}
           </div>
         ) : (
-          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 p-0">
+          <div ref={boardRef} onMouseLeave={() => setHoveredCode(null)} className="relative mx-auto max-w-4xl space-y-8 p-8">
             {semesters.map(({ y, s }) => {
               const colCourses = filteredCourses.filter(
                 (c) => c.year === y && c.semester === s,
